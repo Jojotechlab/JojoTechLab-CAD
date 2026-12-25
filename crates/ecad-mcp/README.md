@@ -67,7 +67,7 @@ Datei `claude_desktop_config.json` (Einstellungen → Entwickler → Konfigurati
 {
   "mcpServers": {
     "jojotechlab-cad": {
-      "command": "C:\\Users\\NAME\\Desktop\\ElektroCAD\\target\\release\\ecad-mcp.exe",
+      "command": "C:\\Users\\NAME\\Desktop\\JojoTechLab-CAD\\target\\release\\ecad-mcp.exe",
       "args": ["--ordner", "C:\\Users\\NAME\\Documents\\Plaene"]
     }
   }
