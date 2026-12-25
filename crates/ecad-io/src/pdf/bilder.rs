@@ -63,7 +63,9 @@ fn objekt(png: &str) -> Option<Vec<u8>> {
     let p = pixel(png)?;
     let rgb: Vec<u8> = p
         .rgba
-        .chunks_exact(4)
+        .as_chunks::<4>()
+        .0
+        .iter()
         .flat_map(|q| {
             let a = q[3] as u32;
             [q[0], q[1], q[2]].map(|k| ((k as u32 * a + 255 * (255 - a)) / 255) as u8)
