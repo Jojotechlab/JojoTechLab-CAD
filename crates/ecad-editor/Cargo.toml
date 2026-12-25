@@ -1,0 +1,15 @@
+[package]
+name = "ecad-editor"
+description = "Editor-Basis: Zeichnen, Auswahl, Fang, Rückgängig"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+rust-version.workspace = true
+
+[dependencies]
+ecad-core = { path = "../ecad-core" }
+ecad-lib = { path = "../ecad-lib" }
+
+[lints]
+workspace = true

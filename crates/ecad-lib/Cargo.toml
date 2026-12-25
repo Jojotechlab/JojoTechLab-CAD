@@ -1,0 +1,17 @@
+[package]
+name = "ecad-lib"
+description = "Bauteil-Datenbank (SQLite): Symbol, Footprint, Hersteller, Artikelnummer"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+rust-version.workspace = true
+
+[dependencies]
+ecad-core = { path = "../ecad-core" }
+# SQLite fest eingebaut: läuft ohne Installation auf Windows, Linux, macOS
+rusqlite = { version = "0.44", features = ["bundled"] }
+serde_json = "1.0.157"
+
+[lints]
+workspace = true

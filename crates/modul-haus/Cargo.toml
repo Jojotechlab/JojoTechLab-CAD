@@ -1,0 +1,16 @@
+[package]
+name = "modul-haus"
+description = "Modul Haus: Hausinstallation (DIN 18015)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+rust-version.workspace = true
+
+[dependencies]
+ecad-core = { path = "../ecad-core" }
+ecad-lib = { path = "../ecad-lib" }
+ecad-editor = { path = "../ecad-editor" }
+
+[lints]
+workspace = true

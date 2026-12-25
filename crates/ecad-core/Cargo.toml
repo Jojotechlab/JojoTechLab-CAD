@@ -1,0 +1,17 @@
+[package]
+name = "ecad-core"
+description = "Kern: Datenmodell, Netze, Kennzeichnung, Prüfregeln (ohne GUI)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+rust-version.workspace = true
+
+[dependencies]
+serde = { version = "1.0.230", features = ["derive"] }
+
+[dev-dependencies]
+serde_json = "1.0.157"
+
+[lints]
+workspace = true

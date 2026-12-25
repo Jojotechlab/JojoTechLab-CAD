@@ -1,0 +1,16 @@
+[package]
+name = "ecad-format"
+description = "Eigenes Dateiformat (.ecad, JSON): Speichern und Laden"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+rust-version.workspace = true
+
+[dependencies]
+ecad-core = { path = "../ecad-core" }
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
+
+[lints]
+workspace = true

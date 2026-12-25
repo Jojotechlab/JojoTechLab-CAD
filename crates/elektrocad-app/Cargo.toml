@@ -1,0 +1,24 @@
+[package]
+name = "elektrocad-app"
+description = "ElektroCAD: das Programm mit Fenster"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+rust-version.workspace = true
+
+[dependencies]
+ecad-core = { path = "../ecad-core" }
+ecad-lib = { path = "../ecad-lib" }
+ecad-io = { path = "../ecad-io" }
+ecad-cli = { path = "../ecad-cli" }
+modul-haus = { path = "../modul-haus" }
+modul-schrank = { path = "../modul-schrank" }
+modul-platine = { path = "../modul-platine" }
+eframe = "0.32.3"
+ecad-editor = { path = "../ecad-editor" }
+ecad-format = { path = "../ecad-format" }
+rfd = "0.17"
+
+[lints]
+workspace = true

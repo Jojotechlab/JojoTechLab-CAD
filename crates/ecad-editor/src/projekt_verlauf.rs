@@ -1,0 +1,157 @@
+//! Rückgängig / Wiederholen für ein ganzes Projekt, sparsam mit Speicher.
+//!
+//! Zwischen zwei Schritten ändert sich meist nur ein Blatt. Gleiche Blätter
+//! liegen darum nur einmal im Speicher:
+//!
+//! ```text
+//!  Schritt 1:  Blatt 1 ─┐  Blatt 2   Blatt 3 ─┐
+//!  Schritt 2:  Blatt 1 ─┘  Blatt 2*  Blatt 3 ─┘     (* = geändert, eigene Kopie)
+//! ```
+
+use std::sync::Arc;
+
+use ecad_core::{Blatt, Projekt};
+
+use crate::Verlauf;
+
+/// Ein gemerkter Stand: Blätter geteilt mit dem Nachbar-Stand.
+#[derive(Debug, Clone)]
+struct Stand {
+    /// Projekt ohne Blätter
+    rest: Projekt,
+    blaetter: Vec<Arc<Blatt>>,
+}
+
+impl Stand {
+    /// Stand merken. Blätter, die in `nachbar` an gleicher Stelle gleich sind,
+    /// werden geteilt statt kopiert.
+    fn neu(projekt: &Projekt, nachbar: Option<&Stand>) -> Stand {
+        let mut rest = projekt.clone();
+        let blaetter = std::mem::take(&mut rest.blaetter)
+            .into_iter()
+            .enumerate()
+            .map(|(i, blatt)| {
+                nachbar
+                    .and_then(|n| n.blaetter.get(i))
+                    .filter(|alt| ***alt == blatt)
+                    .cloned()
+                    .unwrap_or_else(|| Arc::new(blatt))
+            })
+            .collect();
+        Stand { rest, blaetter }
+    }
+
+    fn als_projekt(self) -> Projekt {
+        let mut projekt = self.rest;
+        let blaetter = self.blaetter.into_iter();
+        projekt.blaetter = blaetter.map(Arc::unwrap_or_clone).collect();
+        projekt
+    }
+}
+
+/// Wie `Verlauf<Projekt>`, aber gleiche Blätter nur einmal im Speicher.
+#[derive(Debug, Clone, Default)]
+pub struct ProjektVerlauf {
+    verlauf: Verlauf<Stand>,
+}
+
+impl ProjektVerlauf {
+    pub fn neu() -> Self {
+        Self::default()
+    }
+
+    /// VOR einer Änderung aufrufen: Stand merken. Löscht "Wiederholen".
+    pub fn merken(&mut self, projekt: &Projekt) {
+        let stand = Stand::neu(projekt, self.verlauf.letzter());
+        self.verlauf.merken(&stand);
+    }
+
+    /// Einen Schritt zurück. `false`, wenn nichts da ist.
+    pub fn rueckgaengig(&mut self, projekt: &mut Projekt) -> bool {
+        let Some(ziel) = self.verlauf.letzter() else {
+            return false;
+        };
+        let mut stand = Stand::neu(projekt, Some(ziel));
+        let ok = self.verlauf.rueckgaengig(&mut stand);
+        *projekt = stand.als_projekt();
+        ok
+    }
+
+    /// Einen Schritt wieder vor. `false`, wenn nichts da ist.
+    pub fn wiederholen(&mut self, projekt: &mut Projekt) -> bool {
+        let Some(ziel) = self.verlauf.naechster() else {
+            return false;
+        };
+        let mut stand = Stand::neu(projekt, Some(ziel));
+        let ok = self.verlauf.wiederholen(&mut stand);
+        *projekt = stand.als_projekt();
+        ok
+    }
+
+    pub fn kann_zurueck(&self) -> bool {
+        self.verlauf.kann_zurueck()
+    }
+
+    pub fn kann_vor(&self) -> bool {
+        self.verlauf.kann_vor()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use ecad_core::Punkt;
+
+    #[test]
+    fn zurueck_und_vor_wie_beim_einfachen_verlauf() {
+        let mut p = ecad_lib::messplan::grosser_plan(4, 4);
+        let (mut neu, mut alt) = (ProjektVerlauf::neu(), Verlauf::neu());
+        // Blätter ändern, anlegen, löschen
+        for schritt in 0..6 {
+            neu.merken(&p);
+            alt.merken(&p);
+            match schritt {
+                2 => drop(p.blatt_anlegen("Neu")),
+                4 => drop(p.blaetter.remove(1)),
+                _ => {
+                    let b = p.blaetter[schritt % 3].id;
+                    p.leitung_ziehen(b, &[Punkt::mm(1, 1), Punkt::mm(9, 1)])
+                        .unwrap();
+                }
+            }
+        }
+        let mut q = p.clone();
+        for zurueck in [true, true, true, false, false, true, true, true, true, true] {
+            let (a, b) = if zurueck {
+                (neu.rueckgaengig(&mut p), alt.rueckgaengig(&mut q))
+            } else {
+                (neu.wiederholen(&mut p), alt.wiederholen(&mut q))
+            };
+            assert_eq!(a, b);
+            assert_eq!(p, q);
+            assert_eq!(neu.kann_zurueck(), alt.kann_zurueck());
+            assert_eq!(neu.kann_vor(), alt.kann_vor());
+        }
+        assert!(!neu.rueckgaengig(&mut p));
+    }
+
+    #[test]
+    fn gleiche_blaetter_nur_einmal_im_speicher() {
+        let mut p = ecad_lib::messplan::grosser_plan(3, 4);
+        let mut v = ProjektVerlauf::neu();
+        v.merken(&p);
+        let b = p.blaetter[1].id;
+        p.leitung_ziehen(b, &[Punkt::mm(1, 1), Punkt::mm(9, 1)])
+            .unwrap();
+        let eins = v.verlauf.letzter().unwrap().clone();
+        v.merken(&p);
+        let zwei = v.verlauf.letzter().unwrap();
+        let geteilt: Vec<bool> = eins
+            .blaetter
+            .iter()
+            .zip(&zwei.blaetter)
+            .map(|(a, b)| Arc::ptr_eq(a, b))
+            .collect();
+        assert_eq!(geteilt, [true, false, true]);
+    }
+}

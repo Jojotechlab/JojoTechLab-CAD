@@ -1,0 +1,27 @@
+[package]
+name = "ecad-mcp"
+description = "MCP-Server: Claude Desktop / Claude Code steuern ElektroCAD über ecad"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+rust-version.workspace = true
+
+[dependencies]
+ecad-cli = { path = "../ecad-cli" }
+ecad-core = { path = "../ecad-core" }
+ecad-format = { path = "../ecad-format" }
+ecad-lib = { path = "../ecad-lib" }
+modul-haus = { path = "../modul-haus" }
+modul-schrank = { path = "../modul-schrank" }
+ab_glyph = "0.2.33"
+epaint_default_fonts = "0.32.3"
+tiny-skia = "0.11.4"
+serde_json = "1.0.157"
+
+[lints]
+workspace = true
+
+[[bin]]
+name = "ecad-mcp"
+path = "src/main.rs"

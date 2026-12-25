@@ -1,0 +1,21 @@
+[package]
+name = "modul-platine"
+description = "Modul Platine: Footprints, Layout, DRC, Gerber"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+rust-version.workspace = true
+
+[dependencies]
+ecad-core = { path = "../ecad-core" }
+ecad-lib = { path = "../ecad-lib" }
+ecad-io = { path = "../ecad-io" }
+ecad-editor = { path = "../ecad-editor" }
+
+[dev-dependencies]
+# Bastel-Symbole (Widerstand, LED …) für die Tests
+modul-haus = { path = "../modul-haus" }
+
+[lints]
+workspace = true

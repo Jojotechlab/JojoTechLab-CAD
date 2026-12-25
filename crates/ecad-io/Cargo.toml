@@ -1,0 +1,21 @@
+[package]
+name = "ecad-io"
+description = "Import/Export: KiCad, PDF, DXF, CSV"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+rust-version.workspace = true
+
+[dependencies]
+ecad-core = { path = "../ecad-core" }
+image = { version = "0.25.9", default-features = false, features = ["png", "jpeg"] }
+miniz_oxide = "0.8.9"
+# Hersteller-Kataloge: XML (BMEcat), CSV, ZIP, alte Zeichensätze
+quick-xml = "0.41"
+csv = "1.4"
+encoding_rs = "0.8.44"
+zip = { version = "9.10", default-features = false, features = ["deflate"] }
+
+[lints]
+workspace = true

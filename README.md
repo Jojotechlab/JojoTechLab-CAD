@@ -1,0 +1,187 @@
+# ElektroCAD
+
+Schaltpläne und Platinen in einem Programm. Offline, ohne Konto, in Rust geschrieben.
+
+| Modul | Wofür |
+|---|---|
+| **Haus** | Hausinstallation, einfache Schaltpläne, Bastelprojekte |
+| **Schaltschrank** | Stromlaufpläne, Klemmen, Kabel, Stückliste, Schrank-Aufbau |
+| **Platine** | Footprints, Leiterbahnen, Prüfung, Fertigungsdaten |
+
+> **Beta (1.0.0-beta.1):** Das ist eine Testversion. Es kann noch Fehler geben.
+> Sichere wichtige Pläne und prüfe jeden Export.
+
+> **Sicherheit:** ElektroCAD ist ein Hilfsmittel. Pläne für Anlagen und
+> Schaltschränke muss immer eine Elektrofachkraft prüfen.
+> Eine leere Fehlerliste heißt nicht „sicher“.
+
+![Modul Schaltschrank: Hauptstromkreis eines Motors](docs/bilder/schrank.png)
+
+## Das kann Version 1 (Beta)
+
+### Zeichnen (alle Module)
+
+- Symbole setzen, Leitungen ziehen, Einrasten an Anschlüssen
+- Mehrere Blätter mit Rahmen und Schriftfeld (A4 quer als Standard)
+- Querverweise und Kontaktspiegel automatisch, von Hand änderbar
+- Symbol-Editor und eigene Symbole für alle Projekte
+- KiCad-Symbole importieren (`.kicad_sym`)
+- Formblatt frei zeichnen, mit Logo und Variablen
+- Bauteil-Datenbank mit Import von Hersteller-Katalogen (BMEcat, CSV, ZIP)
+- Export als PDF, Listen als CSV für Excel und LibreOffice
+
+### Haus
+
+- Symbole für Installation und Basteln
+- Räume mit Fläche in m²
+- Stromkreise und Verteilerplan
+- Hinweise zu RCD, Leitungsquerschnitt und Ausstattung (Orientierung: DIN 18015-2)
+
+![Modul Haus: Installationsplan mit zwei Räumen](docs/bilder/haus.png)
+
+### Schaltschrank
+
+- Betriebsmittelkennzeichen (Orientierung: IEC 81346)
+- Klemmenplan mit Brücken, Kabelplan mit Aderliste, Verdrahtungsliste
+- Schrank-Aufbau in 2D: Montageplatte, Hutschienen, Kanäle
+- Prüfregeln und Gesamtbericht
+
+### Platine
+
+- Schaltplan übernehmen, Bauteile platzieren, Leiterbahnen und Vias ziehen
+- Kupferflächen und Texte im Bestückungsdruck
+- Prüfung (DRC/ERC): Kurzschluss, Abstände, offene Verbindungen, Luft- und Kriechstrecken
+- Export: Gerber und Bohrdatei, Stückliste, Bestückung, KiCad (`.kicad_pcb`), 3D-Modell (STEP)
+
+![Modul Platine: Bauteile mit Luftlinien](docs/bilder/platine.png)
+
+## Installieren
+
+Du baust das Programm selbst aus dem Quellcode.
+Es ist für Windows, Linux und macOS gedacht.
+
+1. [Rust](https://rustup.rs) installieren (Version 1.89 oder neuer).
+   Unter Windows gehören die „C++ Build Tools“ von Visual Studio dazu,
+   der Rust-Installer bietet sie an.
+2. Quellcode holen und bauen:
+
+```
+git clone https://github.com/Jojotechlab/ElektroCAD.git
+cd ElektroCAD
+cargo build --release
+```
+
+3. Programm starten:
+
+| System | Datei |
+|---|---|
+| Windows | `target\release\elektrocad-app.exe` |
+| Linux, macOS | `target/release/elektrocad-app` |
+
+Startet es unter Linux nicht, fehlt oft ein Paket.
+Bei Ubuntu und Debian hilft: `sudo apt install libxkbcommon-x11-0`
+
+## Erste Schritte
+
+1. Beim ersten Start Module und Erfahrung wählen. Das geht später auch unter „⚙ Einstellungen“.
+2. Es öffnet sich ein Beispielprojekt. Mit **Datei → Neu** beginnst du ein eigenes.
+3. Oben ein Symbol anklicken und auf das Blatt setzen. Mit **Esc** zurück zur Auswahl.
+4. Einen Anschluss anklicken (roter Kreis), dann den nächsten: Die Leitung ist fertig.
+5. Mit **Strg+S** speichern, mit **Datei → Als PDF exportieren …** weitergeben.
+
+| Stufe | Zeigt |
+|---|---|
+| Einsteiger | das Wichtigste: Symbole, Leitungen, Räume, Platine, PDF |
+| Fortgeschritten | dazu Stromkreise, Bauteile, Kataloge, Stückliste, Symbol-Editor, Betriebsmittel, Leitungen, Klemmenleisten |
+| Profi | alles, auch Klemmenplan, Kabel, Querverweise, Schrank-Aufbau, Prüfen & Berichte, KiCad-Import |
+
+Eine Stufe blendet nur Werkzeuge aus. Plan und Warnungen bleiben immer sichtbar.
+
+## Tasten
+
+| Taste | Wirkung |
+|---|---|
+| Mausrad | Zoom |
+| Mittlere oder rechte Maustaste ziehen | Blatt verschieben |
+| Bild auf / Bild ab | Blatt wechseln |
+| Esc | abbrechen, zurück zur Auswahl |
+| R | drehen |
+| Pfeiltasten | markiertes Bauteil schieben |
+| Entf | löschen |
+| Strg+Z / Strg+Y | rückgängig / wiederholen |
+| Strg+N / Strg+O / Strg+S | neu / öffnen / speichern |
+| Platine: F | Seite wechseln (oben/unten) |
+| Platine: L | Lage wechseln |
+| Platine: V | beim Leiterbahn-Ziehen: Via setzen, auf der anderen Lage weiter |
+| Symbol-Editor: F1 | Liste aller Tasten |
+
+## Dateien
+
+- Ein Projekt ist **eine JSON-Datei**. Sie ist lesbar und lässt sich gut mit Git verwalten.
+- Deine Pläne bleiben auf deinem Rechner. Das Programm braucht kein Internet.
+
+## Kommandozeile und Claude
+
+`ecad` liest, prüft und exportiert Pläne ohne Fenster:
+
+```
+ecad pruefen plan.json                      # Fehler und Warnungen
+ecad pdf     plan.json plan.pdf             # alle Blätter als PDF
+ecad csv     plan.json stueckliste teile.csv
+ecad --help                                 # alle Befehle
+```
+
+`ecad-mcp` ist ein MCP-Server. Damit können Claude Desktop und Claude Code
+Pläne lesen, prüfen und ändern. Das ist freiwillig und im Programm abschaltbar.
+Lässt du Claude einen Plan lesen, geht dessen Inhalt an Claude.
+Einrichten: [crates/ecad-mcp/README.md](crates/ecad-mcp/README.md)
+
+Beide Programme liegen nach dem Bauen auch in `target/release`.
+
+## Was noch fehlt
+
+- Werkzeug „Text“ im Schaltplan (der Knopf ist noch grau)
+- Drucken direkt aus dem Programm (bitte über das PDF drucken)
+- DXF-Export und Import von KiCad-Schaltplänen und -Platinen
+- Eigene Footprints zeichnen
+- Kupferflächen: Prüfung auf abgetrennte Inseln (bitte im Gerber-Betrachter ansehen)
+
+Vor dem Bestellen einer Platine die Gerber-Dateien immer in einem Gerber-Betrachter prüfen.
+
+## Für Entwickler
+
+Jede Schicht nutzt nur Schichten darunter.
+
+```
+1 Oberflächen   elektrocad-app (Fenster, egui)   ecad-cli (Kommandozeile)   ecad-mcp (MCP-Server)
+2 Fach-Module   modul-haus   modul-schrank   modul-platine
+3 Editor-Basis  ecad-editor
+4 Dienste       ecad-format (JSON)   ecad-lib (Symbole, SQLite)   ecad-io (KiCad-Symbole, PDF, Bilder, Kataloge)
+5 Kern          ecad-core (Datenmodell, ohne GUI)
+```
+
+Koordinaten sind ganze Zahlen in Nanometern (`ecad_core::Laenge`).
+So gibt es keine Rundungsfehler, auch bei sehr großen Plänen.
+
+```
+cargo run -p elektrocad-app            # Programm starten
+cargo run -p ecad-cli -- --help        # Kommandozeile
+cargo test --workspace                 # alle Tests
+```
+
+- Einstellungen: `einstellungen.json` neben dem Vorlagen-Ordner
+  (anderer Pfad: Umgebungsvariable `ELEKTROCAD_EINSTELLUNGEN`)
+- Welche Stufe was zeigt: `crates/elektrocad-app/src/stufen.rs`
+
+## Lizenz
+
+ElektroCAD ist Open Source unter der **GNU GPL, Version 3** (`GPL-3.0-only`).
+Der volle Text steht in [LICENSE](LICENSE).
+
+- Du darfst das Programm kostenlos nutzen, ändern und weitergeben.
+- Gibst du es weiter, auch geändert, muss der Quellcode unter derselben Lizenz dabei sein.
+- Es gibt keine Garantie und keine Haftung.
+
+Deine eigenen Pläne gehören dir. Die Lizenz gilt nur für das Programm.
+
+Copyright (C) 2026 Jojotechlab

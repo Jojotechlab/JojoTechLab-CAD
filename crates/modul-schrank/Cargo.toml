@@ -1,0 +1,20 @@
+[package]
+name = "modul-schrank"
+description = "Modul Schaltschrank: Stromlauf, Klemmen, Kabel (IEC 81346)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+rust-version.workspace = true
+
+[dependencies]
+ecad-core = { path = "../ecad-core" }
+ecad-lib = { path = "../ecad-lib" }
+ecad-io = { path = "../ecad-io" }
+ecad-editor = { path = "../ecad-editor" }
+
+[lints]
+workspace = true
+
+[dev-dependencies]
+modul-haus = { path = "../modul-haus" }
