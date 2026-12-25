@@ -62,7 +62,10 @@ impl Gerber {
     /// Neue Datei. `funktion` ist das X2-Attribut, z. B. "Copper,L1,Top".
     pub fn neu(funktion: &str, polaritaet_positiv: bool) -> Gerber {
         let mut kopf = String::new();
-        let _ = writeln!(kopf, "%TF.GenerationSoftware,ElektroCAD,modul-platine*%");
+        let _ = writeln!(
+            kopf,
+            "%TF.GenerationSoftware,JojoTechLab CAD,modul-platine*%"
+        );
         let _ = writeln!(kopf, "%TF.FileFunction,{funktion}*%");
         let p = if polaritaet_positiv {
             "Positive"

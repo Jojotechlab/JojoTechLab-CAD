@@ -51,7 +51,7 @@ impl Ausgabe {
 
 /// Hilfetext.
 pub const HILFE: &str = "\
-ecad: ElektroCAD auf der Kommandozeile
+ecad: JojoTechLab CAD auf der Kommandozeile
 
 LESEN UND PRÜFEN
   ecad info      <plan.json>     Übersicht: Blätter, Bauteile, Leitungen

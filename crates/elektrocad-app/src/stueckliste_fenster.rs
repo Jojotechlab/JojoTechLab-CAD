@@ -19,8 +19,9 @@ pub struct StuecklisteFenster {
     pub(crate) tabelle: Tabelle,
 }
 
-/// Ordner für Exporte: ELEKTROCAD_EXPORT, sonst ~/Dokumente/ElektroCAD
-/// (bzw. ~/Documents/ElektroCAD, Windows: %USERPROFILE%\Documents\ElektroCAD).
+/// Ordner für Exporte: ELEKTROCAD_EXPORT, sonst ~/Dokumente/JojoTechLab CAD
+/// (bzw. ~/Documents/…, Windows: %USERPROFILE%\Documents\…).
+/// Ein alter Ordner "ElektroCAD" gilt weiter.
 pub fn export_ordner() -> Option<PathBuf> {
     let env = |n: &str| {
         std::env::var_os(n)
@@ -37,7 +38,7 @@ pub fn export_ordner() -> Option<PathBuf> {
         .map(|n| heim.join(n))
         .find(|p| p.is_dir())
         .unwrap_or_else(|| heim.join("Documents"));
-    Some(dokumente.join("ElektroCAD"))
+    Some(ecad_format::ordner::NORMAL.in_ordner(&dokumente))
 }
 
 /// Dateiname aus dem Projektnamen, z. B. "Beispiel: Licht" → "Beispiel_Licht-stueckliste.csv".

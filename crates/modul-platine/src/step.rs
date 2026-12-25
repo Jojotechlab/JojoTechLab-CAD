@@ -346,10 +346,10 @@ pub fn step(name: &str, koerper_liste: &[Koerper]) -> String {
         f.join(",")
     ));
     let mut t = String::from("ISO-10303-21;\nHEADER;\n");
-    let _ = writeln!(t, "FILE_DESCRIPTION(('ElektroCAD Platine 3D'),'2;1');");
+    let _ = writeln!(t, "FILE_DESCRIPTION(('JojoTechLab CAD Platine 3D'),'2;1');");
     let _ = writeln!(
         t,
-        "FILE_NAME({},'',(''),(''),'ElektroCAD','ElektroCAD','');",
+        "FILE_NAME({},'',(''),(''),'JojoTechLab CAD','JojoTechLab CAD','');",
         text(&format!("{name}.step"))
     );
     t.push_str("FILE_SCHEMA(('AUTOMOTIVE_DESIGN { 1 0 10303 214 1 1 1 1 }'));\nENDSEC;\nDATA;\n");

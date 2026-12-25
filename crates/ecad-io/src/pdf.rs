@@ -40,7 +40,7 @@ pub fn pdf_erzeugen(blaetter: &[Blattbild], titel: &str) -> Vec<u8> {
     );
     let mut info = b"<< /Title ".to_vec();
     info.extend(pdf_text(titel));
-    info.extend(b" /Producer (ElektroCAD) >>");
+    info.extend(b" /Producer (JojoTechLab CAD) >>");
     pdf.objekt(4, &info);
 
     // Nach den Seiten: Bilder. Jede Seite darf alle benutzen.

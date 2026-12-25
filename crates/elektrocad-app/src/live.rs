@@ -2,7 +2,7 @@
 //! wird (z. B. von Claude über den MCP-Server `ecad-mcp`).
 //!
 //! ```text
-//! Claude ─MCP─▶ ecad-mcp ─schreibt─▶ plan.json ◀─alle 0,5 s─ ElektroCAD (lädt neu)
+//! Claude ─MCP─▶ ecad-mcp ─schreibt─▶ plan.json ◀─alle 0,5 s─ JojoTechLab CAD (lädt neu)
 //! ```
 //!
 //! Ungespeicherte eigene Änderungen werden nie überschrieben.

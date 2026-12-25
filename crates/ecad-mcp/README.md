@@ -1,6 +1,6 @@
-# ecad-mcp – MCP-Server für ElektroCAD
+# ecad-mcp – MCP-Server für JojoTechLab CAD
 
-Damit können **Claude Desktop** und **Claude Code** ElektroCAD-Pläne
+Damit können **Claude Desktop** und **Claude Code** JojoTechLab-CAD-Pläne
 lesen, prüfen und ändern.
 
 ```
@@ -46,7 +46,7 @@ cargo build --release -p ecad-mcp
 
 Programm: `target/release/ecad-mcp` (Windows: `ecad-mcp.exe`).
 
-Im fertigen Paket zum Herunterladen liegt es schon neben ElektroCAD.
+Im fertigen Paket zum Herunterladen liegt es schon neben JojoTechLab CAD.
 
 ## Einrichten
 
@@ -56,7 +56,7 @@ Ordner lesen und schreiben.
 ### Claude Code
 
 ```
-claude mcp add elektrocad -- /pfad/zu/ecad-mcp --ordner /pfad/zu/plaenen
+claude mcp add jojotechlab-cad -- /pfad/zu/ecad-mcp --ordner /pfad/zu/plaenen
 ```
 
 ### Claude Desktop
@@ -66,7 +66,7 @@ Datei `claude_desktop_config.json` (Einstellungen → Entwickler → Konfigurati
 ```json
 {
   "mcpServers": {
-    "elektrocad": {
+    "jojotechlab-cad": {
       "command": "C:\\Users\\NAME\\Desktop\\ElektroCAD\\target\\release\\ecad-mcp.exe",
       "args": ["--ordner", "C:\\Users\\NAME\\Documents\\Plaene"]
     }

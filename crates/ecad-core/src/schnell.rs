@@ -1,7 +1,7 @@
 //! Schnelle Hash-Tabellen für viele kleine Schlüssel (Kennzeichen, Ids, Punkte).
 //!
 //! Die Tabellen aus `std` schützen gegen absichtlich gebaute Schlüssel aus dem
-//! Netz. Das kostet Zeit, und ElektroCAD arbeitet nur mit eigenen Dateien.
+//! Netz. Das kostet Zeit, und JojoTechLab CAD arbeitet nur mit eigenen Dateien.
 //! Hier reicht ein einfacher Hash: je 8 Byte einmal mischen und malnehmen.
 
 use std::collections::{HashMap, HashSet};

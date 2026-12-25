@@ -1,4 +1,4 @@
-//! ElektroCAD: das Programm mit Fenster (egui).
+//! JojoTechLab CAD: das Programm mit Fenster (egui).
 //!
 //! Aufbau nach Variante B "Modul-Reiter":
 //! - oben: Reiter Haus / Schaltschrank / Platine, darunter Werkzeuge des Moduls
@@ -443,12 +443,12 @@ fn farbfeld(ui: &mut egui::Ui, farbe: Color32) {
 fn main() -> eframe::Result {
     let optionen = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
-            .with_title(format!("ElektroCAD {}", ecad_core::VERSION))
+            .with_title(format!("JojoTechLab CAD {}", ecad_core::VERSION))
             .with_inner_size(fenster_groesse()),
         ..Default::default()
     };
     eframe::run_native(
-        "ElektroCAD",
+        "JojoTechLab CAD",
         optionen,
         Box::new(|_cc| {
             let mut app = ElektroCadApp::neu();

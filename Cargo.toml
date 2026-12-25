@@ -1,4 +1,4 @@
-# ElektroCAD: ein Kern, drei Module (Haus, Schaltschrank, Platine).
+# JojoTechLab CAD: ein Kern, drei Module (Haus, Schaltschrank, Platine).
 # Jede Schicht nutzt nur Schichten darunter (siehe README).
 [workspace]
 resolver = "3"

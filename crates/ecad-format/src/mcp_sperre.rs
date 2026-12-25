@@ -33,7 +33,7 @@ pub fn setzen(plan: &Path, an: bool) -> std::io::Result<()> {
     } else {
         std::fs::write(
             &d,
-            "ElektroCAD: MCP für diesen Plan ausgeschaltet. Datei löschen = wieder an.\n",
+            "JojoTechLab CAD: MCP für diesen Plan ausgeschaltet. Datei löschen = wieder an.\n",
         )
     }
 }

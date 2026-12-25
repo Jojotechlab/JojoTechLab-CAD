@@ -274,7 +274,7 @@ impl SymbolEditor {
         self.ablage = se::kopieren(&self.symbol, &self.auswahl);
         // Etwas in die System-Ablage legen, sonst meldet egui kein "Einfügen"
         ctx.copy_text(format!(
-            "ElektroCAD: {} Formen, {} Pins",
+            "JojoTechLab CAD: {} Formen, {} Pins",
             self.ablage.formen.len(),
             self.ablage.pins.len()
         ));

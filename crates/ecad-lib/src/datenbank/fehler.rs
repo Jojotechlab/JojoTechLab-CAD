@@ -21,7 +21,7 @@ pub enum DbFehler {
     ArtikelUnvollstaendig(String),
     /// Bezeichnung ist leer.
     BezeichnungLeer,
-    /// Datei ist von einer neueren ElektroCAD-Version.
+    /// Datei ist von einer neueren JojoTechLab-CAD-Version.
     ZuNeu(i64),
 }
 

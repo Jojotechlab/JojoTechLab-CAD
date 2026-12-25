@@ -6,7 +6,7 @@
 //! die Lizenz beibehalten. Darum speichert jedes importierte Symbol seine `Quelle`.
 //!
 //! Umrechnung:
-//! - KiCad: mm, Y nach OBEN, Raster 1,27/2,54 mm. ElektroCAD: Y nach UNTEN, Raster 2,5 mm.
+//! - KiCad: mm, Y nach OBEN, Raster 1,27/2,54 mm. JojoTechLab CAD: Y nach UNTEN, Raster 2,5 mm.
 //! - Wir skalieren mit 2,5/2,54, damit Pins vom 2,54-Raster auf das 2,5-Raster fallen,
 //!   und verschieben das Symbol so, dass der erste Pin genau auf dem Raster liegt.
 //! - Bögen werden als Linienzug genähert.
@@ -21,7 +21,7 @@ use crate::sexpr::{Knoten, lesen};
 /// Lizenz der offiziellen KiCad-Bibliotheken (SPDX-Schreibweise).
 pub const KICAD_LIZENZ: &str = "CC-BY-SA-4.0 WITH KiCad-libraries-exception";
 
-/// Maßstab KiCad → ElektroCAD (2,54-mm-Raster → 2,5-mm-Raster).
+/// Maßstab KiCad → JojoTechLab CAD (2,54-mm-Raster → 2,5-mm-Raster).
 const MASSSTAB: f64 = 2.5 / 2.54;
 
 /// Ergebnis eines Imports.
@@ -50,7 +50,7 @@ impl std::fmt::Display for ImportFehler {
 
 impl std::error::Error for ImportFehler {}
 
-/// Punkt aus KiCad-Koordinaten (mm, Y oben) in ElektroCAD (nm, Y unten), skaliert.
+/// Punkt aus KiCad-Koordinaten (mm, Y oben) in JojoTechLab CAD (nm, Y unten), skaliert.
 fn punkt(x: f64, y: f64) -> (f64, f64) {
     (x * MASSSTAB, -y * MASSSTAB)
 }

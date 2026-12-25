@@ -353,7 +353,7 @@ pub struct Vorlage {
 }
 
 impl Vorlage {
-    /// Vorlagen, die mit ElektroCAD kommen.
+    /// Vorlagen, die mit JojoTechLab CAD kommen.
     pub fn mitgeliefert() -> Vec<Vorlage> {
         let v = |name, papier, quer, spalten, zeilen| Vorlage {
             name,

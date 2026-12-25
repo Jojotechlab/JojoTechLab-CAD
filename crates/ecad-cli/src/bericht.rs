@@ -72,7 +72,7 @@ pub fn gesamt(projekt: &Projekt) -> String {
         }
     }
     md.push_str(&format!(
-        "- Blätter: {}\n- Erstellt mit ElektroCAD {}\n\n",
+        "- Blätter: {}\n- Erstellt mit JojoTechLab CAD {}\n\n",
         projekt.blaetter.len(),
         ecad_core::VERSION
     ));
@@ -96,7 +96,7 @@ pub fn gesamt(projekt: &Projekt) -> String {
         }
     }
     md.push_str(
-        "---\nHinweis: ElektroCAD ist ein Hilfsmittel. Pläne für Anlagen und \
+        "---\nHinweis: JojoTechLab CAD ist ein Hilfsmittel. Pläne für Anlagen und \
          Schaltschränke muss eine Elektrofachkraft prüfen.\n",
     );
     md

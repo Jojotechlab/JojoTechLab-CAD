@@ -74,7 +74,7 @@ pub fn liste() -> Value {
         {
             "name": "befehle_finden",
             "title": "Befehle finden",
-            "description": "Durchsucht alle ElektroCAD-Befehle (lesen, ändern, Datenbank). Zeigt je Befehl die Angaben. Gut als erster Schritt.",
+            "description": "Durchsucht alle JojoTechLab-CAD-Befehle (lesen, ändern, Datenbank). Zeigt je Befehl die Angaben. Gut als erster Schritt.",
             "inputSchema": {"type": "object", "properties": {
                 "suche": {"type": "string", "description": "Suchwort, z. B. kabel, klemme, ändern. Leer = alle."}
             }},
@@ -83,7 +83,7 @@ pub fn liste() -> Value {
         {
             "name": "befehl_ausfuehren",
             "title": "Befehl ausführen",
-            "description": "Führt einen ElektroCAD-Befehl aus (Namen aus befehle_finden). Änderungen erst mit probe=true testen.",
+            "description": "Führt einen JojoTechLab-CAD-Befehl aus (Namen aus befehle_finden). Änderungen erst mit probe=true testen.",
             "inputSchema": {"type": "object", "properties": {
                 "befehl": {"type": "string"},
                 "datei": {"type": "string", "description": "Plan (.json) oder Datenbank (.db); bei kennbuchstaben nicht nötig"},

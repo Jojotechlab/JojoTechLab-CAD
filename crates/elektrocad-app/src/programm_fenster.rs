@@ -116,7 +116,7 @@ impl ElektroCadApp {
         };
         let mut fertig = None;
         egui::Modal::new(egui::Id::new("start_frage")).show(ctx, |ui| {
-            ui.heading("Willkommen bei ElektroCAD");
+            ui.heading("Willkommen bei JojoTechLab CAD");
             ui.label("Zwei kurze Fragen, damit du nur siehst, was du brauchst.");
             ui.add_space(10.0);
             auswahl(ui, &mut p, false);

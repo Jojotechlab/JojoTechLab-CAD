@@ -278,7 +278,7 @@ fn pfad_oder(
 
 fn dialog(titel: &str) -> rfd::FileDialog {
     rfd::FileDialog::new()
-        .add_filter("ElektroCAD-Vorlage", &[vorlage::VORLAGE_ENDUNG])
+        .add_filter("JojoTechLab-CAD-Vorlage", &[vorlage::VORLAGE_ENDUNG])
         .set_title(titel)
 }
 

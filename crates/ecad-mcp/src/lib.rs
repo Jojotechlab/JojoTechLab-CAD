@@ -1,4 +1,4 @@
-//! MCP-Server für ElektroCAD.
+//! MCP-Server für JojoTechLab CAD.
 //!
 //! MCP (Model Context Protocol) = Sprache, mit der Claude Desktop oder
 //! Claude Code Werkzeuge aufrufen. Ablauf über stdio:
@@ -36,7 +36,7 @@ const UNBEKANNT: i64 = -32601;
 const FALSCHE_PARAMETER: i64 = -32602;
 
 /// Hinweis für Claude, wie der Server gedacht ist.
-const ANLEITUNG: &str = "ElektroCAD-Pläne sind JSON-Dateien. Start: befehle_finden. \
+const ANLEITUNG: &str = "JojoTechLab-CAD-Pläne sind JSON-Dateien. Start: befehle_finden. \
 Ansehen: plan_ansehen. Ändern: befehl_ausfuehren (erst mit probe=true) oder stapel \
 (mehrere Änderungen, alle oder keine) oder plan_datei_lesen + plan_datei_schreiben. \
 Zeichnen: symbole_finden, blatt_lesen, dann plan_bearbeiten (Bauteile setzen, \
@@ -133,8 +133,8 @@ impl Server {
 /// Wer wir sind und was wir können.
 fn server_info() -> Value {
     json!({
-        "name": "elektrocad",
-        "title": "ElektroCAD",
+        "name": "jojotechlab-cad",
+        "title": "JojoTechLab CAD",
         "version": ecad_core::VERSION
     })
 }

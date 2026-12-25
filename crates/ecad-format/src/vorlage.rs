@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 use ecad_core::{Blattformat, Formblatt, Schriftfeld};
 use serde::{Deserialize, Serialize};
 
-use crate::LadeFehler;
+use crate::{LadeFehler, ordner};
 
 /// Kennung am Dateianfang.
 pub const VORLAGE_KENNUNG: &str = "elektrocad-vorlage";
@@ -94,8 +94,10 @@ pub fn dateiname(name: &str) -> String {
 
 /// Standard-Ordner für Vorlagen.
 /// Reihenfolge: ELEKTROCAD_VORLAGEN, dann je System:
-/// Windows %APPDATA%\ElektroCAD\Vorlagen, macOS ~/Library/Application Support/ElektroCAD/Vorlagen,
-/// Linux $XDG_CONFIG_HOME/elektrocad/vorlagen bzw. ~/.config/elektrocad/vorlagen.
+/// Windows %APPDATA%\JojoTechLab CAD\Vorlagen,
+/// macOS ~/Library/Application Support/JojoTechLab CAD/Vorlagen,
+/// Linux $XDG_CONFIG_HOME/jojotechlab-cad/vorlagen bzw. ~/.config/jojotechlab-cad/vorlagen.
+/// Alte Ordner mit dem Namen "ElektroCAD" gelten weiter (siehe `ordner`).
 pub fn vorlagen_ordner() -> Option<PathBuf> {
     let env = |n: &str| {
         std::env::var_os(n)
@@ -106,14 +108,15 @@ pub fn vorlagen_ordner() -> Option<PathBuf> {
         return Some(p);
     }
     if cfg!(windows) {
-        return env("APPDATA").map(|p| p.join("ElektroCAD").join("Vorlagen"));
+        return env("APPDATA").map(|p| ordner::NORMAL.in_ordner(&p).join("Vorlagen"));
     }
     if cfg!(target_os = "macos") {
-        return env("HOME").map(|p| p.join("Library/Application Support/ElektroCAD/Vorlagen"));
+        let basis = env("HOME")?.join("Library/Application Support");
+        return Some(ordner::NORMAL.in_ordner(&basis).join("Vorlagen"));
     }
     env("XDG_CONFIG_HOME")
         .or_else(|| env("HOME").map(|h| h.join(".config")))
-        .map(|p| p.join("elektrocad").join("vorlagen"))
+        .map(|p| ordner::LINUX.in_ordner(&p).join("vorlagen"))
 }
 
 /// Alle lesbaren Vorlagen im Ordner, sortiert nach Name. Kaputte Dateien werden übersprungen.
