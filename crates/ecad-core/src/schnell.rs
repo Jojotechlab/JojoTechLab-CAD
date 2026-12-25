@@ -27,12 +27,11 @@ impl SchnellHash {
 
 impl Hasher for SchnellHash {
     fn write(&mut self, bytes: &[u8]) {
-        let mut teile = bytes.chunks_exact(8);
-        for t in &mut teile {
-            self.mischen(u64::from_le_bytes(t.try_into().expect("8 Byte")));
+        let (teile, rest) = bytes.as_chunks::<8>();
+        for t in teile {
+            self.mischen(u64::from_le_bytes(*t));
         }
         // Rest mit Länge, damit "a" und "a\0" verschieden sind
-        let rest = teile.remainder();
         if !rest.is_empty() {
             let mut wert = 0;
             for b in rest {
