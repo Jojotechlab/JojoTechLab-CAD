@@ -81,10 +81,11 @@ impl super::ElektroCadApp {
             if fehlt > 0 {
                 ui.colored_label(
                     ui.visuals().warn_fg_color,
-                    format!("· {fehlt} Teile ohne Artikel (im Fenster „Bauteile“ zuordnen)"),
+                    format!("· {fehlt} Teile ohne Artikel"),
                 );
             }
         });
+        let mut wahl = None;
         egui::ScrollArea::vertical()
             .max_height(420.0)
             .show(ui, |ui| {
@@ -99,11 +100,22 @@ impl super::ElektroCadApp {
                 let zelle = |ui: &mut egui::Ui, z: usize, s: usize| {
                     let p = &liste[z];
                     let artikel = p.artikel.as_ref();
+                    let mut bezeichnung = || {
+                        let mut t = egui::RichText::new(p.bezeichnung());
+                        if artikel.is_none() {
+                            t = t.color(ui.visuals().warn_fg_color);
+                        }
+                        let an = self.mehr.artikel.geraete == p.kennzeichen;
+                        let r = ui.selectable_label(an, t);
+                        if r.clicked() {
+                            wahl = Some(z);
+                        }
+                        r
+                    };
                     match s {
                         0 => ui.label(p.pos.to_string()),
                         1 => ui.label(p.menge.to_string()),
-                        2 if artikel.is_some() => ui.label(p.bezeichnung()),
-                        2 => ui.colored_label(ui.visuals().warn_fg_color, p.bezeichnung()),
+                        2 => bezeichnung(),
                         3 => ui.label(artikel.map_or("", |a| &a.hersteller)),
                         4 => ui.label(artikel.map_or("", |a| &a.artikelnummer)),
                         _ => ui.label(p.kennzeichen.join(", ")),
@@ -111,6 +123,12 @@ impl super::ElektroCadApp {
                 };
                 self.stueck.tabelle.zeigen(ui, &kopf, liste.len(), zelle);
             });
+        if let Some(z) = wahl {
+            self.position_waehlen(&liste[z]);
+            self.db_oeffnen();
+        }
+        ui.separator();
+        self.artikel_zuweisen_zeigen(ui);
         ui.separator();
         ui.horizontal(|ui| {
             ui.label("Als CSV speichern:");
@@ -147,6 +165,11 @@ impl super::ElektroCadApp {
             }
             _ => sl::als_csv(&sl::stueckliste(&self.projekt)),
         };
+        self.text_speichern(art, &text)
+    }
+
+    /// Fertigen CSV-Text in den Export-Ordner schreiben. Gibt die Meldung zurück.
+    pub(crate) fn text_speichern(&self, art: &str, text: &str) -> String {
         let Some(ordner) = export_ordner() else {
             return "Kein Ordner zum Speichern gefunden.".into();
         };

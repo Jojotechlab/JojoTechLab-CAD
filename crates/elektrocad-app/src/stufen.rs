@@ -57,9 +57,6 @@ impl Modul {
 /// Werkzeuge, die es in allen Modulen gibt.
 pub(crate) const GRUND_WERKZEUGE: [&str; 4] = ["Auswahl", "Leitung", "Symbol", "Text"];
 
-/// Knöpfe, hinter denen noch nichts steckt (ausgegraut statt wirkungslos).
-pub(crate) const KOMMT_SPAETER: [&str; 1] = ["Text"];
-
 /// Funktionen mit eigenem Fenster oder Bereich. Alles andere (Auswahl, Leitung,
 /// Symbole, Datei …) gibt es immer.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -79,12 +76,17 @@ pub(crate) enum Funktion {
     Platine,
     Pruefen,
     KicadImport,
+    Vergleich,
+    Bausteine,
+    Simulation,
+    Sps,
+    Etiketten,
     /// Bereich "Klemmenleisten" in der linken Leiste
     Klemmenleisten,
 }
 
 impl Funktion {
-    pub(crate) const ALLE: [Funktion; 16] = [
+    pub(crate) const ALLE: [Funktion; 21] = [
         Funktion::Bauteile,
         Funktion::Kataloge,
         Funktion::SymbolEditor,
@@ -100,6 +102,11 @@ impl Funktion {
         Funktion::Platine,
         Funktion::Pruefen,
         Funktion::KicadImport,
+        Funktion::Vergleich,
+        Funktion::Bausteine,
+        Funktion::Simulation,
+        Funktion::Sps,
+        Funktion::Etiketten,
         Funktion::Klemmenleisten,
     ];
 
@@ -110,8 +117,9 @@ impl Funktion {
             // Ohne diese beiden wäre das Modul Platine leer
             Footprints | Platine => Stufe::Einsteiger,
             Bauteile | Kataloge | SymbolEditor | Stueckliste | Stromkreise | Betriebsmittel
-            | Leitungen | Klemmenleisten => Stufe::Fortgeschritten,
-            Klemmenplan | Kabel | Querverweise | Aufbau | Pruefen | KicadImport => Stufe::Profi,
+            | Leitungen | Klemmenleisten | Bausteine | Simulation => Stufe::Fortgeschritten,
+            Klemmenplan | Kabel | Querverweise | Aufbau | Pruefen | KicadImport | Vergleich
+            | Sps | Etiketten => Stufe::Profi,
         }
     }
 
@@ -119,10 +127,11 @@ impl Funktion {
     pub(crate) fn modul(self) -> Option<Modul> {
         use Funktion::*;
         match self {
-            Bauteile | Kataloge | SymbolEditor | Stueckliste | Pruefen | KicadImport => None,
+            Bauteile | Kataloge | SymbolEditor | Stueckliste | Pruefen | KicadImport
+            | Vergleich | Bausteine | Simulation => None,
             Stromkreise => Some(Modul::Haus),
             Betriebsmittel | Klemmenplan | Kabel | Leitungen | Querverweise | Aufbau
-            | Klemmenleisten => Some(Modul::Schaltschrank),
+            | Klemmenleisten | Sps | Etiketten => Some(Modul::Schaltschrank),
             Footprints | Platine => Some(Modul::Platine),
         }
     }
@@ -169,6 +178,11 @@ impl ElektroCadApp {
             Funktion::Platine => &mut self.platinen.offen,
             Funktion::Pruefen => &mut self.pruefung.offen,
             Funktion::KicadImport => &mut self.import_offen,
+            Funktion::Vergleich => &mut self.mehr.vergleich.offen,
+            Funktion::Bausteine => &mut self.mehr.makros.offen,
+            Funktion::Simulation => &mut self.mehr.simulation.offen,
+            Funktion::Sps => &mut self.mehr.sps.offen,
+            Funktion::Etiketten => &mut self.mehr.etiketten.offen,
             Funktion::Klemmenleisten => return None,
         })
     }
@@ -182,6 +196,7 @@ impl ElektroCadApp {
             Funktion::Bauteile => self.db_suchen(),
             Funktion::Kataloge => self.kataloge_laden(),
             Funktion::Pruefen => self.pruefung.veraltet(),
+            Funktion::Simulation => self.abbrechen(),
             _ => {}
         }
     }
@@ -228,6 +243,7 @@ mod tests {
                 schrank,
                 platine,
             },
+            ..Default::default()
         }
     }
 

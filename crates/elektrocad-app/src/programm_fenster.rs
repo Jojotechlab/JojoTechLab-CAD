@@ -1,6 +1,7 @@
 //! Frage beim ersten Start und Fenster "Einstellungen" (Module und Stufe).
 
 use super::*;
+use ecad_format::aussehen::{Aussehen, Thema};
 use ecad_format::programm::{Module, Programm, Stufe, einstellungen_pfad};
 
 /// Zustand rund um die Programm-Einstellungen.
@@ -22,6 +23,7 @@ const START_WAHL: Programm = Programm {
         schrank: false,
         platine: false,
     },
+    aussehen: Aussehen::WEISS,
 };
 
 fn modul_text(m: Modul) -> &'static str {
@@ -71,10 +73,57 @@ fn auswahl(ui: &mut egui::Ui, p: &mut Programm, eins_bleibt_an: bool) {
     ui.add_space(10.0);
 }
 
+/// Fenster hell/dunkel und Farben des Blatts.
+fn farben(ui: &mut egui::Ui, a: &mut Aussehen) {
+    ui.strong("Farben");
+    egui::Grid::new("farben").num_columns(2).show(ui, |ui| {
+        ui.label("Fenster");
+        ui.horizontal(|ui| {
+            ui.selectable_value(&mut a.thema, Thema::System, "Wie System");
+            ui.selectable_value(&mut a.thema, Thema::Hell, "Hell");
+            ui.selectable_value(&mut a.thema, Thema::Dunkel, "Dunkel");
+        });
+        ui.end_row();
+        ui.label("Blatt");
+        ui.horizontal(|ui| {
+            for (name, papier, linien, raster) in Aussehen::BLAETTER {
+                let an = (a.papier, a.linien, a.raster) == (papier, linien, raster);
+                if ui.selectable_label(an, name).clicked() {
+                    (a.papier, a.linien, a.raster) = (papier, linien, raster);
+                }
+            }
+        });
+        ui.end_row();
+        ui.label("Eigene");
+        ui.horizontal(|ui| {
+            for (name, f) in [
+                ("Papier", &mut a.papier),
+                ("Linien", &mut a.linien),
+                ("Raster", &mut a.raster),
+            ] {
+                ui.color_edit_button_srgb(f);
+                ui.label(name);
+            }
+        });
+        ui.end_row();
+    });
+    ui.weak("PDF bleibt immer schwarz auf weiß.");
+    ui.add_space(10.0);
+}
+
 impl ElektroCadApp {
     /// Einstellungen beim Programmstart laden. Gibt es noch keine: fragen.
     pub(crate) fn programm_laden(&mut self) {
         self.programm_laden_von(einstellungen_pfad());
+        // Erst jetzt gibt es einen Ordner für Sicherungen und die Liste "Zuletzt"
+        let ordner = self
+            .programm_fenster
+            .pfad
+            .as_deref()
+            .and_then(|p| p.parent());
+        self.mehr.sicherung.ordner = ordner.map(|p| p.to_path_buf());
+        self.zuletzt_laden();
+        self.sicherung_suchen();
     }
 
     fn programm_laden_von(&mut self, pfad: Option<std::path::PathBuf>) {
@@ -141,6 +190,18 @@ impl ElektroCadApp {
         }
     }
 
+    /// Helles oder dunkles Fenster anwenden.
+    pub(crate) fn thema_anwenden(&self, ctx: &egui::Context) {
+        let wahl = match self.programm.aussehen.thema {
+            Thema::System => egui::ThemePreference::System,
+            Thema::Hell => egui::ThemePreference::Light,
+            Thema::Dunkel => egui::ThemePreference::Dark,
+        };
+        if ctx.options(|o| o.theme_preference) != wahl {
+            ctx.set_theme(wahl);
+        }
+    }
+
     /// Fenster "Einstellungen": wirkt sofort.
     pub(crate) fn einstellungen_fenster(&mut self, ctx: &egui::Context) {
         let mut offen = self.programm_fenster.offen;
@@ -152,6 +213,7 @@ impl ElektroCadApp {
             .default_pos([440.0, 130.0])
             .show(ctx, |ui| {
                 auswahl(ui, &mut p, true);
+                farben(ui, &mut p.aussehen);
                 ui.weak("Wirkt sofort. Es wird nur ausgeblendet, dein Plan bleibt gleich.");
                 ui.weak("Warnungen (z. B. Kurzschluss) siehst du in jeder Stufe.");
             });

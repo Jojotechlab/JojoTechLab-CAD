@@ -820,12 +820,15 @@ dependencies = [
 name = "ecad-io"
 version = "1.0.0-beta.1"
 dependencies = [
+ "ab_glyph",
  "csv",
  "ecad-core",
  "encoding_rs",
+ "epaint_default_fonts",
  "image",
  "miniz_oxide 0.8.9",
  "quick-xml 0.41.0",
+ "tiny-skia",
  "zip",
 ]
 
@@ -842,16 +845,14 @@ dependencies = [
 name = "ecad-mcp"
 version = "1.0.0-beta.1"
 dependencies = [
- "ab_glyph",
  "ecad-cli",
  "ecad-core",
  "ecad-format",
+ "ecad-io",
  "ecad-lib",
- "epaint_default_fonts",
  "modul-haus",
  "modul-schrank",
  "serde_json",
- "tiny-skia",
 ]
 
 [[package]]

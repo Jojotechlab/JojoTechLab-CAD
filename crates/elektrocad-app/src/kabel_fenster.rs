@@ -189,6 +189,14 @@ impl super::ElektroCadApp {
             if ui.button("Kabelplan als CSV").clicked() {
                 self.kabel.meldung = Some(self.csv_speichern("kabel"));
             }
+            if ui
+                .button("CSV einlesen …")
+                .on_hover_text("Spalten: Kabel; Typ; Von; Nach; Länge")
+                .clicked()
+                && let Some(m) = self.csv_einlesen(modul_schrank::einlesen::kabel)
+            {
+                self.kabel.meldung = Some(m);
+            }
         });
         if let Some(m) = &self.kabel.meldung {
             ui.label(m);

@@ -77,7 +77,7 @@ impl ElektroCadApp {
                 self.ansicht.zoomen(faktor, um);
             }
             roh = Some(self.ansicht.zu_welt(um));
-            self.maus_welt = roh.map(|p| p.auf_raster(RASTER));
+            self.maus_welt = roh.map(|p| p.auf_raster(self.raster()));
         }
         // Formblatt-Ebene: der Plan ist verborgen, die Maus zeichnet am Formblatt
         if self.fb.an {
@@ -89,15 +89,22 @@ impl ElektroCadApp {
             self.ansicht
                 .zu_welt(BildPunkt::neu(m.x - mitte.x, m.y - mitte.y))
         });
-        self.maus_eingabe(&antwort, start);
-        self.kontextmenue(&antwort);
+        if !self.skala_klick(&antwort) && !self.simulation_maus(&antwort) {
+            self.maus_eingabe(&antwort, start);
+        }
+        if !self.simulation_an() {
+            self.kontextmenue(&antwort);
+        }
 
         // Farben wie auf Papier: weißes Blatt, schwarze Linien.
         let farben = ui.visuals();
         let hintergrund = farben.extreme_bg_color;
-        let papier_farbe = Color32::from_rgb(252, 252, 250);
-        let tinte = Color32::from_rgb(20, 20, 20);
-        let raster_farbe = Color32::from_rgb(205, 205, 205);
+        let papier_farbe = self.papier_farbe();
+        let tinte = self.linien_farbe();
+        let raster_farbe = {
+            let [r, g, b] = self.programm.aussehen.raster;
+            Color32::from_rgb(r, g, b)
+        };
         let linie = Stroke::new(1.6_f32, tinte);
         let bauteil = Stroke::new(1.4_f32, tinte);
         let text_farbe = tinte;
@@ -112,7 +119,7 @@ impl ElektroCadApp {
         // Raster: nur im sichtbaren Teil des Zeichenbereichs.
         let (lo, hi) = self.ansicht.sichtbar(flaeche.width(), flaeche.height());
         let bereich = format.zeichenbereich();
-        let r = self.ansicht.anzeige_raster(RASTER);
+        let r = self.ansicht.anzeige_raster(self.raster());
         let (rlo, rhi) = (
             Punkt::neu(lo.x.max(bereich.min.x), lo.y.max(bereich.min.y)),
             Punkt::neu(hi.x.min(bereich.max.x), hi.y.min(bereich.max.y)),
@@ -141,13 +148,14 @@ impl ElektroCadApp {
                 && a.y.min(b.y) <= hi.y
         };
 
+        let verborgen = self.verborgen();
         let Some(blatt) = self.projekt.blatt(self.blatt) else {
             return;
         };
 
         // Potenzialschienen: farbige Linie, Name links und rechts
         let schiene_dick = self.ansicht.pixel(Laenge::mm_f(0.5)).clamp(1.5, 6.0);
-        for schiene in &blatt.schienen {
+        for schiene in blatt.schienen.iter().filter(|s| !verborgen.ist(s.id)) {
             let (a, b) = schiene.strecke();
             if !sichtbar(a, b) {
                 continue;
@@ -173,7 +181,7 @@ impl ElektroCadApp {
 
         // Verbindungspunkte: Leitungsende auf einer Schiene (T-Abzweig)
         let punkt_r = self.ansicht.pixel(Laenge::mm_f(0.8)).clamp(2.0, 8.0);
-        for leitung in &blatt.leitungen {
+        for leitung in blatt.leitungen.iter().filter(|l| !verborgen.ist(l.id)) {
             for ende in leitung.enden() {
                 if let Some(s) = blatt.schienen.iter().find(|s| {
                     let (a, b) = s.strecke();
@@ -213,7 +221,7 @@ impl ElektroCadApp {
                 Align2::LEFT_CENTER,
                 &titel,
                 2.5,
-                Color32::from_gray(90),
+                self.auf_papier(Color32::from_gray(90)),
             );
         }
         // Raum-Werkzeug: Vorschau
@@ -231,16 +239,25 @@ impl ElektroCadApp {
         let strecken: Vec<(Punkt, Punkt)> = blatt
             .leitungen
             .iter()
+            .filter(|l| !verborgen.ist(l.id))
             .flat_map(|l| l.strecken())
             .filter(|(a, b)| sichtbar(*a, *b))
             .collect();
         malen::strecken_malen(&maler, &strecken, &|p| zu_bild(&self.ansicht, p), linie);
+        let alles = verborgen.ids.is_empty();
         for p in &self.verbindungspunkte {
+            // Punkt nur, wenn seine Leitung zu sehen ist
+            let an = |(a, b): &(Punkt, Punkt)| ecad_core::geometrie::auf_strecke(*p, *a, *b);
+            if !alles && !strecken.iter().any(an) {
+                continue;
+            }
             maler.circle_filled(zu_bild(&self.ansicht, *p), punkt_r, tinte);
         }
+        // Warnung bleibt immer sichtbar, auch bei ausgeblendeten Ebenen
         self.ueberlappungen_zeichnen(&maler, mitte);
         // Leitungsdaten (Nummer, Farbe, Querschnitt) an der längsten Strecke
-        for leitung in &blatt.leitungen {
+        let beschriftet = |l: &&ecad_core::Leitung| !verborgen.beschriftung && !verborgen.ist(l.id);
+        for leitung in blatt.leitungen.iter().filter(beschriftet) {
             let teile: Vec<&str> = [&leitung.nummer, &leitung.farbe, &leitung.querschnitt]
                 .into_iter()
                 .map(String::as_str)
@@ -272,7 +289,7 @@ impl ElektroCadApp {
                 ausrichtung,
                 &teile.join(" "),
                 1.8,
-                Color32::from_gray(90),
+                self.auf_papier(Color32::from_gray(90)),
             );
         }
 
@@ -283,7 +300,7 @@ impl ElektroCadApp {
             tinte,
         );
         let anfang = Leistenanfang::neu(blatt);
-        for teil in &blatt.bauteile {
+        for teil in blatt.bauteile.iter().filter(|t| !verborgen.ist(t.id)) {
             let Some(symbol) = self.projekt.symbole.get(&teil.symbol) else {
                 continue;
             };
@@ -406,8 +423,11 @@ impl ElektroCadApp {
                     Align2::LEFT_CENTER,
                     k,
                     2.0,
-                    Color32::from_rgb(30, 90, 200),
+                    self.auf_papier(Color32::from_rgb(30, 90, 200)),
                 );
+            }
+            if verborgen.querverweise {
+                continue;
             }
             if let Some(liste) = self.spiegel.get(&teil.id) {
                 for (i, k) in liste.iter().enumerate() {
@@ -441,6 +461,13 @@ impl ElektroCadApp {
             }
         }
 
+        if !verborgen.beschriftung {
+            self.texte_zeichnen(&maler, mitte, tinte);
+        }
+        self.vergleich_zeichnen(&maler, mitte);
+        self.simulation_zeichnen(&maler, mitte);
         self.markierung_zeichnen(&maler, mitte);
+        self.skala_zeichnen(ui, &maler, flaeche);
+        self.ebenen_hinweis(&maler, flaeche);
     }
 }

@@ -2,6 +2,17 @@
 
 use super::*;
 
+/// Freier Name für eine Kopie: "motor" -> "motor_2".
+fn kopie_name(name: &str, belegt: impl Fn(&str) -> bool) -> String {
+    let stamm = name.trim_end_matches(|c: char| c.is_ascii_digit());
+    let stamm = stamm.strip_suffix('_').unwrap_or(name);
+    let mut n = 2;
+    while belegt(&format!("{stamm}_{n}")) {
+        n += 1;
+    }
+    format!("{stamm}_{n}")
+}
+
 impl crate::ElektroCadApp {
     /// Fenster des Symbol-Editors.
     pub(crate) fn symbol_editor_fenster(&mut self, ctx: &egui::Context) {
@@ -22,6 +33,26 @@ impl crate::ElektroCadApp {
                 ui.horizontal(|ui| {
                     if ui.button("Neu").clicked() {
                         e.laden(se::leer("mein_symbol", "X"));
+                    }
+                    ui.menu_button("Vorlage ⏷", |ui| {
+                        for (name, text) in ecad_editor::symbol_vorlagen::VORLAGEN {
+                            if ui.button(text).clicked() {
+                                if let Some(s) = ecad_editor::symbol_vorlagen::vorlage(name) {
+                                    e.laden(s);
+                                }
+                                ui.close();
+                            }
+                        }
+                    });
+                    if ui
+                        .button("Kopie")
+                        .on_hover_text("Unter neuem Namen weiter: Das Original bleibt, wie es ist")
+                        .clicked()
+                    {
+                        e.symbol.name = kopie_name(&e.symbol.name, |n| {
+                            self.projekt.symbole.contains_key(n) || self.meine.liste.contains_key(n)
+                        });
+                        e.meldung = Some("Kopie: Das Original bleibt unverändert.".into());
                     }
                     egui::ComboBox::from_id_salt("sym_oeffnen")
                         .selected_text("Öffnen …")

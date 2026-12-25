@@ -41,6 +41,19 @@ impl Stand {
         Stand { rest, blaetter }
     }
 
+    /// Kurztext: Was ist in `neu` anders? Geteilte Blätter sind gleich und
+    /// werden gar nicht erst verglichen.
+    fn unterschied(&self, neu: &Stand) -> String {
+        let nur_eigene = |a: &Stand, b: &Stand| {
+            let mut p = a.rest.clone();
+            let gleich = |x: &Arc<Blatt>| b.blaetter.iter().any(|y| Arc::ptr_eq(x, y));
+            let eigene = a.blaetter.iter().filter(|x| !gleich(x));
+            p.blaetter = eigene.map(|x| Blatt::clone(x)).collect();
+            p
+        };
+        ecad_core::vergleich::kurz(&nur_eigene(self, neu), &nur_eigene(neu, self))
+    }
+
     fn als_projekt(self) -> Projekt {
         let mut projekt = self.rest;
         let blaetter = self.blaetter.into_iter();
@@ -88,6 +101,19 @@ impl ProjektVerlauf {
         ok
     }
 
+    /// Was die letzten Schritte geändert haben, neuester zuerst, z. B. "-K1 verschoben".
+    pub fn schritte(&self, jetzt: &Projekt, hoechstens: usize) -> Vec<String> {
+        let staende = self.verlauf.staende();
+        let jetzt = Stand::neu(jetzt, staende.last());
+        let mut neu = &jetzt;
+        let mut texte = Vec::new();
+        for alt in staende.iter().rev().take(hoechstens) {
+            texte.push(alt.unterschied(neu));
+            neu = alt;
+        }
+        texte
+    }
+
     pub fn kann_zurueck(&self) -> bool {
         self.verlauf.kann_zurueck()
     }
@@ -133,6 +159,20 @@ mod tests {
             assert_eq!(neu.kann_vor(), alt.kann_vor());
         }
         assert!(!neu.rueckgaengig(&mut p));
+    }
+
+    #[test]
+    fn schritte_mit_text() {
+        let mut p = ecad_lib::messplan::grosser_plan(3, 4);
+        let mut v = ProjektVerlauf::neu();
+        v.merken(&p);
+        p.blatt_anlegen("Neu");
+        v.merken(&p);
+        let b = p.blaetter[0].id;
+        p.text_setzen(b, Punkt::mm(5, 5), "Hallo", ecad_core::texte::TEXT_HOEHE)
+            .unwrap();
+        assert_eq!(v.schritte(&p, 9), ["Text „Hallo“ neu", "Blatt „Neu“ neu"]);
+        assert_eq!(v.schritte(&p, 1).len(), 1);
     }
 
     #[test]

@@ -25,6 +25,32 @@ pub struct Stromkreis {
     /// Raum, z. B. "Wohnzimmer"
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub raum: String,
+    /// Messwerte für das Prüfprotokoll
+    #[serde(default, skip_serializing_if = "Messung::ist_leer")]
+    pub messung: Messung,
+}
+
+/// Messwerte eines Stromkreises, so wie abgelesen (Text, z. B. ">500").
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Messung {
+    /// Durchgang Schutzleiter in Ohm
+    pub r_pe: String,
+    /// Isolationswiderstand in MOhm
+    pub r_iso: String,
+    /// Schleifenimpedanz in Ohm
+    pub z_s: String,
+    /// Auslösezeit RCD in ms
+    pub rcd_ms: String,
+    /// Berührungsspannung in V
+    pub u_b: String,
+    pub bemerkung: String,
+}
+
+impl Messung {
+    pub fn ist_leer(&self) -> bool {
+        *self == Messung::default()
+    }
 }
 
 impl Stromkreis {

@@ -11,6 +11,23 @@ impl Projekt {
             .unwrap_or_default()
     }
 
+    /// Angabe an einem Bauteil setzen, z. B. "strom" → "4,9". Leer = löschen.
+    pub fn daten_setzen(&mut self, id: Id, name: &str, wert: &str) -> Result<(), Fehler> {
+        let t = self.bauteil_mut(id)?;
+        if wert.trim().is_empty() {
+            t.daten.remove(name);
+        } else {
+            t.daten.insert(name.to_string(), wert.trim().to_string());
+        }
+        Ok(())
+    }
+
+    /// Fotos und Datenblätter eines Bauteils (ganze Liste).
+    pub fn anhaenge_setzen(&mut self, id: Id, liste: Vec<String>) -> Result<(), Fehler> {
+        self.bauteil_mut(id)?.anhaenge = liste;
+        Ok(())
+    }
+
     /// Querverweis von Hand setzen. `None` oder leer = automatisch, "-" = ausblenden.
     pub fn querverweis_setzen(&mut self, id: Id, text: Option<String>) -> Result<(), Fehler> {
         let text = text.filter(|t| !t.trim().is_empty());
@@ -93,6 +110,8 @@ impl Projekt {
             artikel: None,
             stromkreis: None,
             funktion: None,
+            daten: Default::default(),
+            anhaenge: Vec::new(),
             anschluesse: Default::default(),
         });
         Ok(id)

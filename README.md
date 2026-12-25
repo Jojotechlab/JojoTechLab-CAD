@@ -27,14 +27,26 @@ Schaltpläne und Platinen in einem Programm. Offline, ohne Konto, in Rust geschr
 - Symbol-Editor und eigene Symbole für alle Projekte
 - KiCad-Symbole importieren (`.kicad_sym`)
 - Formblatt frei zeichnen, mit Logo und Variablen
+- Symbole aus einer Vorlage, als Kopie oder aus markierten Teilen
+- Texte frei setzen, mehrere Teile markieren, kopieren und einfügen (auch in andere Pläne)
+- Lineal am Rand zeigt, wo die Potenzialschienen liegen
+- Ebenen ausblenden: Hauptstrom, Steuerstrom, Beschriftung, Querverweise
+- Suchen und Ersetzen, Pläne vergleichen, mehrere Pläne in Reitern
+- Bausteine: fertige Grundschaltungen und eigene Schaltungsteile
+- Simulation zum Lernen: Taster drücken, Schütze ziehen an (stark vereinfacht)
+- Automatische Sicherung alle zwei Minuten, Projekt-Vorlagen
+- Helles oder dunkles Programm, Blattfarben wählbar
 - Bauteil-Datenbank mit Import von Hersteller-Katalogen (BMEcat, CSV, ZIP)
-- Export als PDF, Listen als CSV für Excel und LibreOffice
+- Fotos und Datenblätter an Bauteilen
+- Export als PDF, PNG und DXF, auf Wunsch mit englischen Texten
+- Listen als CSV für Excel und LibreOffice
 
 ### Haus
 
 - Symbole für Installation und Basteln
 - Räume mit Fläche in m²
 - Stromkreise und Verteilerplan
+- Sicherungsplan und Prüfprotokoll mit Messwerten als PDF
 - Hinweise zu RCD, Leitungsquerschnitt und Ausstattung (Orientierung: DIN 18015-2)
 
 ![Modul Haus: Installationsplan mit zwei Räumen](docs/bilder/haus.png)
@@ -43,7 +55,11 @@ Schaltpläne und Platinen in einem Programm. Offline, ohne Konto, in Rust geschr
 
 - Betriebsmittelkennzeichen (Orientierung: IEC 81346)
 - Klemmenplan mit Brücken, Kabelplan mit Aderliste, Verdrahtungsliste
-- Schrank-Aufbau in 2D: Montageplatte, Hutschienen, Kanäle
+- Klemmen und Kabel aus CSV einlesen
+- SPS-Symbole mit E/A-Liste
+- Motorschutz: Vorschlag für den Einstellwert aus dem Typenschild
+- Etiketten für Geräte, Klemmen, Kabel und Leitungen
+- Schrank-Aufbau in 2D: Montageplatte, Hutschienen und Kanäle frei verschieben
 - Prüfregeln und Gesamtbericht
 
 ### Platine
@@ -92,8 +108,8 @@ Bei Ubuntu und Debian hilft: `sudo apt install libxkbcommon-x11-0`
 | Stufe | Zeigt |
 |---|---|
 | Einsteiger | das Wichtigste: Symbole, Leitungen, Räume, Platine, PDF |
-| Fortgeschritten | dazu Stromkreise, Bauteile, Kataloge, Stückliste, Symbol-Editor, Betriebsmittel, Leitungen, Klemmenleisten |
-| Profi | alles, auch Klemmenplan, Kabel, Querverweise, Schrank-Aufbau, Prüfen & Berichte, KiCad-Import |
+| Fortgeschritten | dazu Stromkreise, Bauteile, Kataloge, Stückliste, Symbol-Editor, Bausteine, Simulation, Betriebsmittel, Leitungen, Klemmenleisten |
+| Profi | alles, auch Klemmenplan, Kabel, Querverweise, Schrank-Aufbau, SPS E/A-Liste, Etiketten, Pläne vergleichen, Prüfen & Berichte, KiCad-Import |
 
 Eine Stufe blendet nur Werkzeuge aus. Plan und Warnungen bleiben immer sichtbar.
 
@@ -105,6 +121,12 @@ Eine Stufe blendet nur Werkzeuge aus. Plan und Warnungen bleiben immer sichtbar.
 | Mittlere oder rechte Maustaste ziehen | Blatt verschieben |
 | Bild auf / Bild ab | Blatt wechseln |
 | Esc | abbrechen, zurück zur Auswahl |
+| Rahmen ziehen, Umschalt+Klick | mehrere Teile markieren |
+| Strg+C / Strg+X / Strg+V | kopieren / ausschneiden / einfügen |
+| Strg+A | alles auf dem Blatt markieren |
+| Strg+F | suchen und ersetzen |
+| G | feines Raster an/aus |
+| F1 | Liste der Tasten |
 | R | drehen |
 | Pfeiltasten | markiertes Bauteil schieben |
 | Entf | löschen |
@@ -140,10 +162,11 @@ Beide Programme liegen nach dem Bauen auch in `target/release`.
 
 ## Was noch fehlt
 
-- Werkzeug „Text“ im Schaltplan (der Knopf ist noch grau)
 - Drucken direkt aus dem Programm (bitte über das PDF drucken)
-- DXF-Export und Import von KiCad-Schaltplänen und -Platinen
+- Import von KiCad-Schaltplänen und -Platinen
 - Eigene Footprints zeichnen
+- Schrank-Aufbau in 3D, Leitungslängen, Not-Halt-Kette prüfen
+- Betrachter für das Handy
 - Kupferflächen: Prüfung auf abgetrennte Inseln (bitte im Gerber-Betrachter ansehen)
 
 Vor dem Bestellen einer Platine die Gerber-Dateien immer in einem Gerber-Betrachter prüfen.

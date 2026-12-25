@@ -83,6 +83,16 @@ impl super::ElektroCadApp {
             if ui.button("Als CSV speichern").clicked() {
                 self.klemmenplan.meldung = Some(self.csv_speichern("klemmen"));
             }
+            if ui
+                .button("CSV einlesen …")
+                .on_hover_text(
+                    "Spalten: Leiste; Klemme; Funktion. Neue Klemmen kommen auf ein neues Blatt.",
+                )
+                .clicked()
+                && let Some(m) = self.csv_einlesen(modul_schrank::einlesen::klemmen)
+            {
+                self.klemmenplan.meldung = Some(m);
+            }
             if let Some(m) = &self.klemmenplan.meldung {
                 ui.label(m);
             }

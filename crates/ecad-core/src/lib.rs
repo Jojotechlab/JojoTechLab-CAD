@@ -5,6 +5,7 @@
 
 pub mod aufbau;
 pub mod blattbild;
+pub mod ebenen;
 pub mod footprint;
 pub mod formblatt;
 pub mod geometrie;
@@ -25,12 +26,18 @@ pub mod strecken;
 pub mod strichschrift;
 pub mod stromkreise;
 pub mod stueckliste;
+pub mod suchen;
+pub mod teilplan;
+pub mod texte;
+pub mod uebersetzen;
 pub mod variablen;
 pub mod verbund;
+pub mod vergleich;
 pub mod verweise;
 pub mod verzweigung;
 
 pub use aufbau::{Einbau, Hutschiene, Kanal, Montageplatte};
+pub use ebenen::{Ebenen, Verborgen};
 pub use footprint::{Footprint, FootprintFehler, Pad, PadArt, PadForm};
 pub use formblatt::Formblatt;
 pub use geometrie::{Drehung, Laenge, Lage, Punkt};
@@ -56,6 +63,8 @@ pub use rahmen::{
     VorlageFehler, seitenverweis,
 };
 pub use stromkreise::Stromkreis;
+pub use teilplan::Teilplan;
+pub use texte::Textfeld;
 pub use verweise::{SchienenVerweis, schienen_verweise};
 
 /// Name des Crates, für Diagnose und Versionsanzeige.

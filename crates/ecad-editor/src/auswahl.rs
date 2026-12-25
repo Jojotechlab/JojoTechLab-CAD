@@ -9,6 +9,8 @@ pub enum Treffer {
     Leitung(Id),
     /// Raum im Grundriss (nur über seinen Rand oder Namen zu treffen)
     Raum(Id),
+    /// Freier Text
+    Text(Id),
 }
 
 /// Rechteck (min, max) um ein Bauteil auf dem Blatt.
@@ -65,6 +67,14 @@ pub fn treffer(projekt: &Projekt, blatt: Id, p: Punkt, toleranz: Laenge) -> Opti
         .min_by(|x, y| x.0.total_cmp(&y.0));
     if let Some((_, id)) = leitung {
         return Some(Treffer::Leitung(id));
+    }
+    // Texte sind klein: vor den Bauteilen prüfen
+    let text = b.texte.iter().rev().find(|t| {
+        let (min, max) = t.grenzen();
+        (min.x..=max.x).contains(&p.x) && (min.y..=max.y).contains(&p.y)
+    });
+    if let Some(t) = text {
+        return Some(Treffer::Text(t.id));
     }
     let teil = b
         .bauteile

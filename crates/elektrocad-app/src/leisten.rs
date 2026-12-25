@@ -145,7 +145,11 @@ impl ElektroCadApp {
             ui.separator();
             ui.label(format!("Zoom {:.0} %", self.ansicht.massstab / 4.0 * 100.0));
             ui.separator();
-            let raster = if self.fb.an { self.fb.fang.0 } else { RASTER };
+            let raster = if self.fb.an {
+                self.fb.fang.0
+            } else {
+                self.raster()
+            };
             ui.label(format!(
                 "Raster {} mm",
                 raster.als_mm().to_string().replace('.', ",")
@@ -160,9 +164,11 @@ impl ElektroCadApp {
             let tipp = match self.werkzeug {
                 _ if self.fb.an => fb_tipp,
                 "Auswahl" => {
-                    "Klicken = markieren, ziehen = verschieben, R = drehen, Entf = löschen"
+                    "Klicken = markieren, ziehen = verschieben, R = drehen, Entf = löschen, F1 = Tasten"
                 }
                 "Symbol" => "Klicken = Symbol setzen",
+                "Text" => "Klicken = Text setzen, dann rechts schreiben",
+                "Einfügen" => "Klicken = hier absetzen, Esc = abbrechen",
                 "Leitung" => "Klicken = Punkt, Doppelklick/Enter = fertig, Esc = abbrechen",
                 "Raum" => "Erste Ecke klicken, dann gegenüberliegende Ecke. Esc = abbrechen",
                 _ => "",
@@ -193,6 +199,8 @@ impl eframe::App for ElektroCadApp {
         {
             self.blatt_wechseln(id);
         }
+        self.thema_anwenden(ctx);
+        self.extra_tasten(ctx);
         self.tasten_bearbeiten(ctx);
         self.import_fenster(ctx);
         self.bauteile_fenster(ctx);
@@ -210,6 +218,15 @@ impl eframe::App for ElektroCadApp {
         self.footprint_fenster(ctx);
         self.platine_fenster(ctx);
         self.einstellungen_fenster(ctx);
+        self.hilfe_fenster(ctx);
+        self.suchen_fenster(ctx);
+        self.vergleich_fenster(ctx);
+        self.makro_fenster(ctx);
+        self.simulation_fenster(ctx);
+        self.sps_fenster(ctx);
+        self.etiketten_fenster(ctx);
+        self.ausgabe_fenster(ctx);
+        self.sicherung_frage(ctx);
         self.fb_dialog(ctx);
         self.start_frage(ctx);
         // Erst neu berechnen: Speichern, Schließen und Live-Neuladen
@@ -217,6 +234,7 @@ impl eframe::App for ElektroCadApp {
         if self.geaendert {
             self.neu_berechnen();
         }
+        self.sichern_pruefen(ctx);
         self.datei_tasten(ctx);
         self.schliessen_pruefen(ctx);
         self.datei_frage(ctx);

@@ -68,6 +68,11 @@ impl<T: Clone> Verlauf<T> {
         self.vor.last()
     }
 
+    /// Alle Stände zum Zurückgehen, ältester zuerst.
+    pub(crate) fn staende(&self) -> &[T] {
+        &self.zurueck
+    }
+
     pub fn kann_zurueck(&self) -> bool {
         !self.zurueck.is_empty()
     }

@@ -13,7 +13,7 @@ pub use formblatt::{element, formblatt_elemente};
 pub use schienen::{SchienenText, schienen_texte};
 
 use crate::variablen::Kontext;
-use crate::{Id, Projekt, Punkt, Rechteck, SchriftfeldInhalt};
+use crate::{Id, Projekt, Punkt, Rechteck, SchriftfeldInhalt, Verborgen};
 
 /// Farbe als RGB.
 pub type Rgb = (u8, u8, u8);
@@ -99,7 +99,14 @@ pub fn blattbild(
     ohne_nummern: &dyn Fn(&str) -> bool,
 ) -> Option<Blattbild> {
     let geraete = crate::Geraete::neu(projekt);
-    blattbild_mit(projekt, &geraete, blatt, datum, ohne_nummern)
+    blattbild_mit(
+        projekt,
+        &geraete,
+        blatt,
+        datum,
+        ohne_nummern,
+        &Verborgen::default(),
+    )
 }
 
 /// Wie [`blattbild`], die Geräte sind schon gesammelt (für viele Blätter).
@@ -109,6 +116,7 @@ fn blattbild_mit(
     blatt: Id,
     datum: &str,
     ohne_nummern: &dyn Fn(&str) -> bool,
+    verborgen: &Verborgen,
 ) -> Option<Blattbild> {
     let b = projekt.blatt(blatt)?;
     let format = projekt.format_von(blatt);
@@ -121,7 +129,14 @@ fn blattbild_mit(
     let kontext = kontext(projekt, blatt, datum);
     let f = projekt.formblatt_oder_rahmen(blatt);
     bild.elemente = formblatt_elemente(&f, &kontext, &projekt.variablen);
-    inhalt::inhalt(&mut bild.elemente, projekt, geraete, blatt, ohne_nummern);
+    inhalt::inhalt(
+        &mut bild.elemente,
+        projekt,
+        geraete,
+        blatt,
+        ohne_nummern,
+        (&kontext, verborgen),
+    );
     Some(bild)
 }
 
@@ -131,10 +146,20 @@ pub fn alle_blattbilder(
     datum: &str,
     ohne_nummern: &(dyn Fn(&str) -> bool + Sync),
 ) -> Vec<Blattbild> {
+    alle_blattbilder_mit(projekt, datum, ohne_nummern, &Verborgen::default())
+}
+
+/// Wie [`alle_blattbilder`], ohne die ausgeblendeten Ebenen.
+pub fn alle_blattbilder_mit(
+    projekt: &Projekt,
+    datum: &str,
+    ohne_nummern: &(dyn Fn(&str) -> bool + Sync),
+    verborgen: &Verborgen,
+) -> Vec<Blattbild> {
     let geraete = crate::Geraete::neu(projekt);
     let lohnt = projekt.blaetter.len() > 3;
     let bilder = crate::schnell::parallel(&projekt.blaetter, lohnt, |b| {
-        blattbild_mit(projekt, &geraete, b.id, datum, ohne_nummern)
+        blattbild_mit(projekt, &geraete, b.id, datum, ohne_nummern, verborgen)
     });
     bilder.into_iter().flatten().collect()
 }

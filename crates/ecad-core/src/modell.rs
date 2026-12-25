@@ -19,6 +19,7 @@ use crate::kabel::Kabel;
 use crate::potenziale::{Potenzial, SCHIENEN_ABSTAND, Schiene, SchienenSatz};
 use crate::rahmen::{Blattformat, Schriftfeld};
 use crate::stromkreise::Stromkreis;
+use crate::texte::Textfeld;
 
 mod anschluesse;
 mod bauteile;
@@ -28,11 +29,17 @@ mod formblatt;
 mod haus;
 mod potenziale;
 mod pruefen;
+mod texte;
 mod umbenennen;
 mod verschieben;
 
 pub use fehler::Fehler;
 pub use verschieben::Verschiebung;
+
+/// Leitungsende nach `neu` ziehen, rechtwinklig und ohne überflüssige Knicke.
+pub(crate) fn leitung_ende_ziehen(punkte: &[Punkt], neu: Punkt) -> Vec<Punkt> {
+    bauteile::vereinfachen(&bauteile::ende_ziehen(punkte, neu))
+}
 
 /// Eindeutige Nummer eines Objekts im Projekt (Blatt, Bauteil, Leitung).
 /// Wird nie wiederverwendet, auch nicht nach dem Löschen.
@@ -203,6 +210,12 @@ pub struct Bauteil {
     /// Funktion als Text, z. B. "Motor U1" oder "Taster Ein" (Klemmenplan).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub funktion: Option<String>,
+    /// Weitere Angaben, z. B. Typenschild ("strom" → "4,9") oder SPS-Byte.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub daten: BTreeMap<String, String>,
+    /// Fotos und Datenblätter: Dateipfade, am besten neben dem Plan.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub anhaenge: Vec<String>,
 }
 
 /// Bestell-Angaben eines Bauteils.
@@ -271,6 +284,9 @@ pub struct Blatt {
     /// Räume (Grundriss, Modul Haus).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub raeume: Vec<Raum>,
+    /// Freie Texte.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub texte: Vec<Textfeld>,
     /// Maßstab 1:n für den Grundriss (z. B. 50). `None` = 1:1.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub massstab: Option<u32>,
@@ -322,6 +338,9 @@ pub struct Projekt {
     /// Leiterplatte (Modul Platine). `None` = noch nicht angelegt.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub platine: Option<crate::platine::Platine>,
+    /// Übersetzungen für die Ausgabe, z. B. "Motor Pumpe" → "Motor pump".
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub uebersetzungen: BTreeMap<String, String>,
     /// Nächste freie Id.
     pub naechste_id: u64,
 }
@@ -343,6 +362,7 @@ impl Projekt {
             kabel: Vec::new(),
             platten: Vec::new(),
             platine: None,
+            uebersetzungen: BTreeMap::new(),
             naechste_id: 1,
         }
     }
@@ -412,6 +432,7 @@ impl Projekt {
             leitungen: Vec::new(),
             schienen: Vec::new(),
             raeume: Vec::new(),
+            texte: Vec::new(),
             massstab: None,
         });
         id

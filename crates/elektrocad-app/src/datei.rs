@@ -14,6 +14,12 @@ use ecad_editor::ProjektVerlauf;
 pub enum Vorhaben {
     Neu,
     Oeffnen,
+    /// Bestimmte Datei öffnen (`DateiZustand::ziel`)
+    Datei,
+    /// Neues Projekt aus einer Vorlage (`DateiZustand::ziel`)
+    Vorlage,
+    /// Reiter schließen
+    ReiterZu,
     /// Fenster schließen
     Beenden,
 }
@@ -23,10 +29,14 @@ pub enum Vorhaben {
 pub struct DateiZustand {
     /// Aktuelle Datei, `None` = noch nie gespeichert
     pub pfad: Option<PathBuf>,
+    /// Datei für die automatische Sicherung, solange der Plan keinen Namen hat
+    pub notname: Option<PathBuf>,
     /// Seit dem letzten Speichern geändert?
     pub ungespeichert: bool,
     /// Wartet auf Antwort "Änderungen speichern?"
     pub frage: Option<Vorhaben>,
+    /// Ziel für `Vorhaben::Datei` und `Vorhaben::Vorlage`
+    pub ziel: Option<PathBuf>,
     /// Frage ist beantwortet: Fenster darf zugehen
     pub beenden: bool,
     /// Letzte Meldung (Fehler oder "Gespeichert")
@@ -102,6 +112,19 @@ impl super::ElektroCadApp {
                 self.vorhaben(Vorhaben::Oeffnen);
                 ui.close();
             }
+            if let Some(v) = self.zuletzt_menue(ui) {
+                self.vorhaben(v);
+            }
+            if ui.button("In neuem Reiter öffnen …").clicked() {
+                if let Some(p) = dialog().set_title("Projekt öffnen").pick_file() {
+                    self.reiter_oeffnen(&p);
+                }
+                ui.close();
+            }
+            if ui.button("Neuer Plan in neuem Reiter").clicked() {
+                self.reiter_neu();
+                ui.close();
+            }
             ui.separator();
             if ui
                 .add(egui::Button::new("Speichern").shortcut_text("Strg+S"))
@@ -120,6 +143,10 @@ impl super::ElektroCadApp {
             ui.separator();
             if ui.button("Als PDF exportieren …").clicked() {
                 self.pdf_exportieren();
+                ui.close();
+            }
+            if ui.button("Exportieren (PNG, DXF, Englisch) …").clicked() {
+                self.mehr.ausgabe.offen = true;
                 ui.close();
             }
         });
@@ -148,7 +175,7 @@ impl super::ElektroCadApp {
     }
 
     /// Neu oder Öffnen: bei ungespeicherten Änderungen erst fragen.
-    fn vorhaben(&mut self, v: Vorhaben) {
+    pub(crate) fn vorhaben(&mut self, v: Vorhaben) {
         if self.datei.ungespeichert {
             self.datei.frage = Some(v);
         } else {
@@ -157,9 +184,13 @@ impl super::ElektroCadApp {
     }
 
     /// Fenster soll zugehen (X, Alt+F4 …). `true` = noch nicht, erst fragen.
-    fn schliessen_aufhalten(&mut self) -> bool {
+    pub(crate) fn schliessen_aufhalten(&mut self) -> bool {
         if self.datei.beenden || !self.datei.ungespeichert {
-            return false;
+            // Andere Reiter mit Änderungen? Dorthin wechseln und fragen
+            let Some(i) = self.reiter_ungespeichert() else {
+                return false;
+            };
+            self.reiter_wechseln(i);
         }
         self.datei.frage = Some(Vorhaben::Beenden);
         true
@@ -185,8 +216,25 @@ impl super::ElektroCadApp {
                     self.oeffnen(&pfad);
                 }
             }
+            Vorhaben::Datei => {
+                if let Some(pfad) = self.datei.ziel.take() {
+                    self.oeffnen(&pfad);
+                }
+            }
+            Vorhaben::Vorlage => {
+                if let Some(pfad) = self.datei.ziel.take() {
+                    self.aus_vorlage(&pfad);
+                }
+            }
             // Das Fenster schließt `datei_frage`
-            Vorhaben::Beenden => self.datei.beenden = true,
+            Vorhaben::Beenden => {
+                self.datei.beenden = true;
+                if let Some(i) = self.reiter_ungespeichert() {
+                    self.reiter_wechseln(i);
+                    self.datei.frage = Some(Vorhaben::Beenden);
+                }
+            }
+            Vorhaben::ReiterZu => self.reiter_schliessen(),
         }
     }
 
@@ -199,6 +247,8 @@ impl super::ElektroCadApp {
                 }
                 self.projekt_setzen(p, Some(pfad.to_path_buf()));
                 self.datei.live.gelesen(pfad);
+                self.zuletzt_merken(pfad);
+                self.sicherung_suchen();
                 self.datei.meldung = Some(format!("Geöffnet: {}", kurzname(pfad)));
             }
             Err(e) => self.datei.meldung = Some(format!("{}: {e}", kurzname(pfad))),
@@ -238,8 +288,12 @@ impl super::ElektroCadApp {
                     ),
                 });
                 self.datei.live.gelesen(&pfad);
+                self.zuletzt_merken(&pfad);
+                // Sicherung vom alten Namen, dann vom neuen
+                self.sicherung_loeschen();
                 self.datei.pfad = Some(pfad);
                 self.datei.ungespeichert = false;
+                self.sicherung_loeschen();
                 true
             }
             Err(e) => {
@@ -258,6 +312,10 @@ impl super::ElektroCadApp {
         self.pruefung.veraltet();
         self.verlauf = ProjektVerlauf::neu();
         self.auswahl = None;
+        self.gruppe_leeren();
+        self.mehr.einfuegen = None;
+        self.mehr.simulation.beenden();
+        self.werkzeug = "Auswahl";
         self.ziehen = None;
         self.leitung_punkte.clear();
         self.eingepasst = false;
@@ -309,9 +367,14 @@ impl super::ElektroCadApp {
             }
             Some(1) => {
                 self.datei.frage = None;
+                // Bewusst verworfen: auch keine Sicherung mehr
+                self.sicherung_loeschen();
                 self.ausfuehren(v);
             }
-            Some(_) => self.datei.frage = None,
+            Some(_) => {
+                self.datei.frage = None;
+                self.beenden_abbrechen();
+            }
             None => {}
         }
         self.beenden_senden(ctx);

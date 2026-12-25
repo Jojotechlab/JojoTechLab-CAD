@@ -20,7 +20,7 @@ impl ElektroCadApp {
             Pos2::new(mitte.x + b.x, mitte.y + b.y)
         };
         let pixel = |mm: f64| self.ansicht.pixel(Laenge::mm_f(mm));
-        let farbe = |f: blattbild::Rgb| Color32::from_rgb(f.0, f.1, f.2);
+        let farbe = |f: blattbild::Rgb| self.auf_papier(Color32::from_rgb(f.0, f.1, f.2));
         // Dünne Linien bleiben auch beim Herauszoomen sichtbar
         let strich = |mm: f64, f| Stroke::new(pixel(mm).max(0.8), farbe(f));
         match e {

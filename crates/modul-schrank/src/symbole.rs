@@ -135,7 +135,7 @@ fn magnetisch_bei(x: f64) -> Vec<Form> {
 
 /// Alle Schaltschrank-Symbole (zusätzlich zu den Grundsymbolen aus ecad-lib).
 pub fn schranksymbole() -> Vec<SymbolDef> {
-    vec![
+    let mut v = vec![
         // ── Steuerung ───────────────────────────────────────────────
         symbol(
             "taster_oeffner",
@@ -340,12 +340,49 @@ pub fn schranksymbole() -> Vec<SymbolDef> {
                 },
             ],
         ),
-    ]
+    ];
+    v.push(motor_6());
+    v.extend(crate::sps::symbole());
+    v
+}
+
+/// Drehstrommotor mit sechs Klemmen. Unten W2/U2/V2 wie auf dem Klemmbrett:
+/// senkrechte Verbindungen ergeben Dreieck, unten gebrückt ist Stern.
+fn motor_6() -> SymbolDef {
+    let mut g = vec![Form::kreis_mm((0.0, 0.0), 6.0)];
+    for (x, innen) in [(-10.0, -4.0), (0.0, 0.0), (10.0, 4.0)] {
+        let y = if innen == 0.0 { 6.0 } else { 4.5 };
+        for seite in [-1.0, 1.0] {
+            g.push(Form::linie_mm(&[
+                (x, 10.0 * seite),
+                (x, 7.5 * seite),
+                (innen, y * seite),
+            ]));
+        }
+    }
+    g.push(Form::linie_mm(&[(6.0, 0.0), (15.0, 0.0)]));
+    let text = |t: &str, y| Form::Text {
+        position: Punkt::mm_f(0.0, y),
+        text: t.into(),
+        hoehe: ecad_core::Laenge::mm_f(3.0),
+    };
+    g.push(text("M", -1.5));
+    g.push(text("3~", 2.0));
+    let pins = vec![
+        pin("U1", -10, -10),
+        pin("V1", 0, -10),
+        pin("W1", 10, -10),
+        pin("W2", -10, 10),
+        pin("U2", 0, 10),
+        pin("V2", 10, 10),
+        pin("PE", 15, 0),
+    ];
+    symbol("motor_6", "M", SymbolArt::Allgemein, pins, g)
 }
 
 /// Symbol-Leisten im Reiter Schaltschrank: (Symbolname, Anzeige).
 /// Enthält auch Grundsymbole aus ecad-lib (Schließer, Spule, Motor …).
-pub const STEUERUNG: [(&str, &str); 13] = [
+pub const STEUERUNG: [(&str, &str); 16] = [
     ("schliesser", "Schließer"),
     ("oeffner", "Öffner"),
     ("taster", "Taster (Ein)"),
@@ -358,11 +395,14 @@ pub const STEUERUNG: [(&str, &str); 13] = [
     ("meldeleuchte", "Meldeleuchte"),
     ("hupe", "Hupe"),
     ("netzteil", "Netzteil 24 V"),
+    ("sps_ein8", "SPS: 8 digitale Eingänge"),
+    ("sps_aus8", "SPS: 8 digitale Ausgänge"),
+    ("kleinsteuerung", "Kleinsteuerung 8E/4A"),
     ("unterbrechung", "Unterbrechung"),
 ];
 
 /// Leiste "Hauptstrom".
-pub const HAUPTSTROM: [(&str, &str); 11] = [
+pub const HAUPTSTROM: [(&str, &str); 12] = [
     ("hauptschalter", "Hauptschalter"),
     ("ls_1polig", "LS 1-polig"),
     ("ls_3polig", "LS 3-polig"),
@@ -371,6 +411,7 @@ pub const HAUPTSTROM: [(&str, &str); 11] = [
     ("hauptkontakte", "Schütz Hauptkontakte"),
     ("ueberlastrelais", "Überlastrelais"),
     ("motor", "Motor 3~"),
+    ("motor_6", "Motor 3~, 6 Klemmen (Stern-Dreieck)"),
     ("trafo", "Steuertrafo"),
     ("klemme", "Klemme"),
     ("unterbrechung", "Unterbrechung"),

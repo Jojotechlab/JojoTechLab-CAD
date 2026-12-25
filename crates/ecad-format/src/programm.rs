@@ -8,6 +8,7 @@
 
 use std::path::{Path, PathBuf};
 
+use crate::aussehen::Aussehen;
 use serde::{Deserialize, Serialize};
 
 use crate::{LadeFehler, sicher_schreiben};
@@ -65,6 +66,8 @@ impl Module {
 pub struct Programm {
     pub stufe: Stufe,
     pub module: Module,
+    /// Farben (hell/dunkel, Blatt, Linien)
+    pub aussehen: Aussehen,
 }
 
 /// Ohne Einstellung ist alles sichtbar.
@@ -73,6 +76,7 @@ impl Default for Programm {
         Programm {
             stufe: Stufe::Profi,
             module: Module::ALLE_AN,
+            aussehen: Aussehen::WEISS,
         }
     }
 }
@@ -83,6 +87,8 @@ struct Huelle {
     version: u32,
     stufe: Stufe,
     module: Module,
+    #[serde(default)]
+    aussehen: Aussehen,
 }
 
 impl Programm {
@@ -93,6 +99,7 @@ impl Programm {
             version: EINSTELLUNGEN_VERSION,
             stufe: self.stufe,
             module: self.module,
+            aussehen: self.aussehen,
         };
         let mut t = serde_json::to_string_pretty(&h)
             .expect("Einstellungen sind immer als JSON darstellbar");
@@ -116,6 +123,7 @@ impl Programm {
             } else {
                 Module::ALLE_AN
             },
+            aussehen: h.aussehen,
         })
     }
 
@@ -172,6 +180,7 @@ mod tests {
                 schrank: false,
                 platine: false,
             },
+            aussehen: Aussehen::default(),
         };
         p.speichern(&pfad).unwrap();
         assert_eq!(Programm::laden(&pfad).unwrap(), Some(p));

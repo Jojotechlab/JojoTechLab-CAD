@@ -1,9 +1,11 @@
 //! Import und Export: KiCad, PDF, Hersteller-Kataloge (BMEcat, CSV).
 
 pub mod bild;
+pub mod dxf;
 pub mod katalog;
 pub mod kicad_sym;
 pub mod pdf;
+pub mod png;
 pub mod sexpr;
 
 /// Name des Crates, für Diagnose und Versionsanzeige.

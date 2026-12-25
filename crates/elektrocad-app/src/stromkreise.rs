@@ -143,6 +143,7 @@ impl ElektroCadApp {
                 ),
             );
         }
+        self.protokoll_zeigen(ui);
         ui.weak("⚠ Nur ein Hilfsmittel: Schutz, Querschnitt und RCD prüft eine Elektrofachkraft.");
     }
 

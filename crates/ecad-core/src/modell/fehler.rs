@@ -38,6 +38,10 @@ pub enum Fehler {
     StromkreisLeer,
     /// Raum gibt es (auf diesem Blatt) nicht.
     RaumUnbekannt(Id),
+    /// Text gibt es nicht.
+    TextUnbekannt(Id),
+    /// Text ist leer.
+    TextLeer,
     /// Anschlussnummer ist leer.
     AnschlussLeer,
     /// Anschlussnummer gibt es an diesem Gerät schon.
@@ -77,6 +81,8 @@ impl fmt::Display for Fehler {
             Fehler::StromkreisDoppelt(n) => write!(f, "Stromkreis \"{n}\" gibt es schon"),
             Fehler::StromkreisLeer => write!(f, "Name des Stromkreises ist leer"),
             Fehler::RaumUnbekannt(id) => write!(f, "Raum {id} gibt es nicht"),
+            Fehler::TextUnbekannt(id) => write!(f, "Text {id} gibt es nicht"),
+            Fehler::TextLeer => write!(f, "Text darf nicht leer sein"),
             Fehler::AnschlussLeer => write!(f, "Anschlussnummer darf nicht leer sein"),
             Fehler::AnschlussDoppelt(n) => {
                 write!(f, "Anschluss {n} gibt es an diesem Gerät schon")

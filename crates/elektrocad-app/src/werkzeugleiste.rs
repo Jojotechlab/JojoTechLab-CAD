@@ -29,6 +29,16 @@ const FENSTER: [&[(Funktion, &str, &str)]; 4] = [
             "Stückliste …",
             "Alle Bauteile des Projekts, CSV für Excel",
         ),
+        (
+            Funktion::Bausteine,
+            "Bausteine …",
+            "Fertige Grundschaltungen einsetzen, eigene speichern",
+        ),
+        (
+            Funktion::Simulation,
+            "Simulation …",
+            "Plan durchklicken: Taster drücken, Schütze ziehen an",
+        ),
     ],
     &[
         (
@@ -61,6 +71,16 @@ const FENSTER: [&[(Funktion, &str, &str)]; 4] = [
             "Schrank-Aufbau …",
             "Montageplatte mit Hutschienen und Kanälen, Geräte maßstäblich",
         ),
+        (
+            Funktion::Sps,
+            "SPS E/A-Liste …",
+            "Ein- und Ausgänge mit Adresse und angeschlossenem Gerät",
+        ),
+        (
+            Funktion::Etiketten,
+            "Etiketten …",
+            "Schilder für Geräte, Klemmen, Kabel und Leitungen",
+        ),
     ],
     &[
         (
@@ -81,6 +101,11 @@ const FENSTER: [&[(Funktion, &str, &str)]; 4] = [
             "Alle Prüfregeln, Inhaltsverzeichnis, Gesamtbericht",
         ),
         (
+            Funktion::Vergleich,
+            "Pläne vergleichen …",
+            "Was ist seit einem älteren Stand anders?",
+        ),
+        (
             Funktion::KicadImport,
             "KiCad-Import …",
             "KiCad-Symbole in die Bibliothek holen",
@@ -90,6 +115,7 @@ const FENSTER: [&[(Funktion, &str, &str)]; 4] = [
 
 impl ElektroCadApp {
     pub(crate) fn reiter_und_werkzeuge(&mut self, ui: &mut egui::Ui) {
+        self.reiter_zeile(ui);
         // Zeile 1: Datei, Modul-Reiter, Fenster-Menü, Rückgängig, Ansicht
         ui.horizontal_wrapped(|ui| {
             self.datei_menue(ui);
@@ -110,12 +136,24 @@ impl ElektroCadApp {
             self.fenster_menue(ui);
             self.rueckgaengig_knoepfe(ui);
             ui.separator();
-            if ui.button("Alles zeigen").clicked() {
-                self.eingepasst = false;
-            }
+            self.ansicht_menue(ui);
             ui.toggle_value(&mut self.eigenschaften_offen, "Eigenschaften");
             ui.toggle_value(&mut self.programm_fenster.offen, "⚙ Einstellungen")
-                .on_hover_text("Module und Stufe (Einsteiger, Fortgeschritten, Profi)");
+                .on_hover_text("Module, Stufe (Einsteiger, Fortgeschritten, Profi), Farben");
+            if ui
+                .button("🔍")
+                .on_hover_text("Suchen & Ersetzen (Strg+F)")
+                .clicked()
+            {
+                self.mehr.suchen.offen = true;
+            }
+            if ui
+                .button("❓")
+                .on_hover_text("Tastenübersicht (F1)")
+                .clicked()
+            {
+                self.mehr.hilfe_offen = !self.mehr.hilfe_offen;
+            }
         });
         // Zeile 2: Werkzeuge und Symbol-Palette des Moduls
         ui.horizontal_wrapped(|ui| {
@@ -125,11 +163,6 @@ impl ElektroCadApp {
             }
             for w in GRUND_WERKZEUGE.iter().chain(self.modul.werkzeuge()) {
                 if Funktion::von_werkzeug(w).is_some_and(|f| !self.zeigt(f)) {
-                    continue;
-                }
-                if KOMMT_SPAETER.contains(w) {
-                    ui.add_enabled(false, egui::Button::new(*w))
-                        .on_disabled_hover_text("Kommt in einer späteren Version.");
                     continue;
                 }
                 if ui.selectable_value(&mut self.werkzeug, *w, *w).clicked() {
@@ -202,6 +235,7 @@ impl ElektroCadApp {
         {
             self.rueckgaengig(false);
         }
+        self.schritte_menue(ui);
         if ui
             .add_enabled(self.verlauf.kann_vor(), egui::Button::new("Wiederholen"))
             .on_hover_text("Strg+Y")

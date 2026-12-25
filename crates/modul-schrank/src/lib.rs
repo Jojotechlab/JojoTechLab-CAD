@@ -1,13 +1,20 @@
 //! Modul Schaltschrank: Stromlaufpläne, Kennzeichnung (IEC 81346), Klemmen- und Kabelplan, Querverweise.
 
 pub mod aufbau;
+pub mod aufbau_bearbeiten;
+pub mod bausteine;
 pub mod bmk;
+pub mod einlesen;
+pub mod etiketten;
 pub mod kabel;
 pub mod katalog;
 pub mod klemmen;
 pub mod leitungen;
+pub mod motorschutz;
 pub mod querverweise;
 pub mod regeln;
+pub mod simulation;
+pub mod sps;
 pub mod symbole;
 
 use ecad_core::{Fehler, Id, Laenge, Lage, Projekt, Punkt, SchienenSatz};

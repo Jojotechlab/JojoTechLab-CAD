@@ -71,6 +71,9 @@ impl Projekt {
             for raum in &blatt.raeume {
                 id_pruefen(raum.id, &mut fehler);
             }
+            for text in &blatt.texte {
+                id_pruefen(text.id, &mut fehler);
+            }
             for leitung in &blatt.leitungen {
                 id_pruefen(leitung.id, &mut fehler);
                 if leitung.punkte.len() < 2 {

@@ -3,11 +3,13 @@
 //! Hinweis: Nur ein Hilfsmittel. Arbeiten an der Hausinstallation darf nur ein
 //! eingetragener Elektro-Installateur ausführen; Pläne prüft eine Elektrofachkraft.
 
+pub mod ausdrucke;
 pub mod bastel;
 pub mod nennstrom;
 pub mod pruefregeln;
 pub mod raeume;
 pub mod symbole;
+mod tabelle;
 pub mod verteiler;
 
 use ecad_core::{Fehler, Id, Lage, Projekt, Punkt, Stromkreis};
@@ -79,6 +81,7 @@ pub fn beispiel_blatt(projekt: &mut Projekt) -> Result<Id, Fehler> {
             rcd: rcd.into(),
             leitung: leitung.into(),
             raum: raum.into(),
+            ..Stromkreis::default()
         };
     for k in [
         kreis(

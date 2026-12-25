@@ -12,7 +12,10 @@
 
 mod anschluss_felder;
 mod aufbau_fenster;
+mod aufbau_teile;
+mod ausgabe;
 mod bauteil_suche;
+mod bauteil_zusatz;
 mod bauteile;
 mod bedienung;
 mod berechnen;
@@ -29,19 +32,23 @@ mod formblatt_eigenschaften;
 mod formblatt_flaeche;
 mod formblatt_menue;
 mod gemerkt;
+mod gruppe;
+mod haus_protokoll;
+mod hilfe;
 mod kabel_fenster;
 mod katalog_fenster;
 mod klemmen_fenster;
 mod leisten;
 mod leitungen_fenster;
 mod live;
+mod makro_fenster;
 mod malen;
 mod markierung;
+mod mehr;
 mod meine_symbole;
 mod meldungen;
 #[cfg(test)]
 mod messen;
-mod pdf_export;
 mod platine_bild;
 mod platine_drc;
 mod platine_export;
@@ -55,17 +62,27 @@ mod platine_routen;
 mod programm_fenster;
 mod pruefen_fenster;
 mod querverweise_fenster;
+mod reiter;
 mod seitenleiste;
+mod sicherung;
+mod simulation_fenster;
+mod skala;
+mod sps_fenster;
 mod start;
 mod stromkreise;
+mod stueck_artikel;
 mod stueckliste_fenster;
 mod stufen;
+mod suchen_fenster;
 mod symbol_fenster;
 mod tabelle;
+mod text_werkzeug;
+mod vergleich_fenster;
 mod vorschau;
 mod werkzeugleiste;
 mod zeichenflaeche;
 mod zeilen;
+mod zuletzt;
 
 use eframe::egui;
 use egui::{Align2, Color32, FontId, Pos2, Rect, Sense, Stroke, StrokeKind, Vec2};
@@ -82,7 +99,7 @@ use ecad_core::{
 use ecad_editor::{Ansicht, BildPunkt, ProjektVerlauf, Treffer, rechtwinklig, treffer};
 use ecad_format::vorlage;
 use start::{fenster_groesse, start_ansicht};
-use stufen::{Funktion, GRUND_WERKZEUGE, KOMMT_SPAETER, Modul};
+use stufen::{Funktion, GRUND_WERKZEUGE, Modul};
 
 /// Fang-Raster des Plans (Standard bei Schaltplänen).
 const RASTER: Laenge = Laenge(2_500_000); // 2,5 mm
@@ -235,6 +252,8 @@ struct ElektroCadApp {
     db_meldung: Option<String>,
     /// Symbole der Datenbank für die Vorschaubilder
     db_symbole: HashMap<String, ecad_core::SymbolDef>,
+    /// Kleine Extras: Gruppe, Ebenen, Lineal, Suche … (siehe `mehr`)
+    mehr: mehr::Mehr,
     /// Gewähltes Datenbank-Teil für das nächste Setzen: (Symbol, Kennbuchstabe, Artikel)
     artikel_wahl: Option<(String, String, ecad_core::Artikel)>,
 }
@@ -339,6 +358,7 @@ impl ElektroCadApp {
             kat: Default::default(),
             db_meldung: None,
             db_symbole: HashMap::new(),
+            mehr: Default::default(),
             artikel_wahl: None,
         };
         app.neu_berechnen();
@@ -360,6 +380,13 @@ impl ElektroCadApp {
             }
         }
         app.bauteile_aus_umgebung();
+        // Für Screenshots: ELEKTROCAD_OEFFNEN=Simulation,Bausteine
+        let auf = std::env::var("ELEKTROCAD_OEFFNEN").unwrap_or_default();
+        for f in Funktion::ALLE {
+            if auf.split(',').any(|n| n == format!("{f:?}")) {
+                app.fenster_oeffnen(f);
+            }
+        }
         app
     }
 
@@ -376,8 +403,8 @@ impl ElektroCadApp {
     fn potenzial_farbe(&self, name: &str) -> Color32 {
         self.projekt
             .potenzial(name)
-            .map(|p| Color32::from_rgb(p.farbe.0, p.farbe.1, p.farbe.2))
-            .unwrap_or(Color32::BLACK)
+            .map(|p| self.auf_papier(Color32::from_rgb(p.farbe.0, p.farbe.1, p.farbe.2)))
+            .unwrap_or(self.linien_farbe())
     }
 
     /// Ganzes Blatt (Papier) in die Fläche einpassen.
@@ -396,6 +423,9 @@ impl ElektroCadApp {
             }
             self.fb_zug_abbrechen();
             self.fb.leeren();
+            if id != self.blatt {
+                self.gruppe_leeren();
+            }
             self.blatt = id;
             self.nach_blattwechsel_berechnen();
         }

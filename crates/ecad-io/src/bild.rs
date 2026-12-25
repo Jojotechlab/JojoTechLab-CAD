@@ -67,7 +67,7 @@ fn base64(daten: &[u8]) -> String {
 }
 
 /// Base64-Text zurück in Bytes. `None` bei falschen Zeichen.
-fn aus_base64(text: &str) -> Option<Vec<u8>> {
+pub(crate) fn aus_base64(text: &str) -> Option<Vec<u8>> {
     let mut aus = Vec::with_capacity(text.len() / 4 * 3);
     let (mut puffer, mut bits) = (0u32, 0);
     for z in text.trim_end_matches('=').bytes() {

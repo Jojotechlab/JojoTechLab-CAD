@@ -42,8 +42,17 @@ impl ElektroCadApp {
                     maler.rect_stroke(rect, 0.0, markiert, StrokeKind::Outside);
                 }
             }
+            Some(Treffer::Text(id)) => {
+                if let Some(t) = self.projekt.text(id) {
+                    let (a, b) = t.grenzen();
+                    let r =
+                        Rect::from_min_max(zu_bild(&self.ansicht, a), zu_bild(&self.ansicht, b));
+                    maler.rect_stroke(r.expand(3.0), 2.0, markiert, StrokeKind::Outside);
+                }
+            }
             None => {}
         }
+        self.gruppe_zeichnen(maler, mitte);
         if let Some(p) = self.maus_welt {
             // Symbol-Werkzeug: Symbol grau an der Maus zeigen
             if self.werkzeug == "Symbol"

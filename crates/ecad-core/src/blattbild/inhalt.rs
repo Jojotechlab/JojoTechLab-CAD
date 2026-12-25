@@ -17,6 +17,7 @@ pub(super) fn inhalt(
     geraete: &crate::Geraete,
     blatt: Id,
     ohne_nummern: &dyn Fn(&str) -> bool,
+    (kontext, verborgen): (&crate::variablen::Kontext, &crate::Verborgen),
 ) {
     let Some(b) = projekt.blatt(blatt) else {
         return;
@@ -30,7 +31,7 @@ pub(super) fn inhalt(
 
     // Potenzialschienen: farbige Linie, Name links und rechts, Seitenverweise
     let verweise = crate::schienen_verweise(projekt, blatt);
-    for s in &b.schienen {
+    for s in b.schienen.iter().filter(|s| !verborgen.ist(s.id)) {
         let (a, z) = s.strecke();
         let farbe = farbe_von(&s.potenzial);
         e.push(linie(vec![mm(a), mm(z)], SCHIENE, farbe));
@@ -48,7 +49,7 @@ pub(super) fn inhalt(
         }
     }
     // Verbindungspunkte: Leitungsende auf einer Schiene
-    for l in &b.leitungen {
+    for l in b.leitungen.iter().filter(|l| !verborgen.ist(l.id)) {
         for ende in l.enden() {
             if let Some(s) = b.schienen.iter().find(|s| {
                 let (a, z) = s.strecke();
@@ -88,16 +89,25 @@ pub(super) fn inhalt(
     }
 
     // Leitungen: übereinanderliegende Strecken nur einmal
-    let alle: Vec<(Punkt, Punkt)> = b.leitungen.iter().flat_map(|l| l.strecken()).collect();
+    let alle: Vec<(Punkt, Punkt)> = b
+        .leitungen
+        .iter()
+        .filter(|l| !verborgen.ist(l.id))
+        .flat_map(|l| l.strecken())
+        .collect();
     for (a, z) in strecken::vereinigen(&alle) {
         e.push(linie(vec![mm(a), mm(z)], STRICH, TINTE));
     }
     // Abzweig Leitung auf Leitung
     for p in crate::verzweigung::verbindungspunkte(projekt, blatt) {
+        if !alle.iter().any(|(a, z)| geometrie::auf_strecke(p, *a, *z)) {
+            continue; // Leitung ist ausgeblendet
+        }
         e.push(scheibe(mm(p), 0.8, TINTE));
     }
     // Leitungsdaten (Nummer, Farbe, Querschnitt) an der längsten Strecke
-    for l in &b.leitungen {
+    let beschriftet = |l: &&crate::Leitung| !verborgen.beschriftung && !verborgen.ist(l.id);
+    for l in b.leitungen.iter().filter(beschriftet) {
         let teile: Vec<&str> = [&l.nummer, &l.farbe, &l.querschnitt]
             .into_iter()
             .map(String::as_str)
@@ -122,8 +132,19 @@ pub(super) fn inhalt(
     }
 
     let anfang = Leistenanfang::neu(b);
-    for teil in &b.bauteile {
-        bauteil(e, projekt, geraete, &anfang, teil, ohne_nummern);
+    for teil in b.bauteile.iter().filter(|t| !verborgen.ist(t.id)) {
+        let verweise = !verborgen.querverweise;
+        bauteil(e, projekt, geraete, &anfang, teil, ohne_nummern, verweise);
+    }
+    // Freie Texte
+    if !verborgen.beschriftung {
+        for t in &b.texte {
+            let inhalt = crate::variablen::ersetzen(&t.text, kontext, &projekt.variablen);
+            for (p, zeile) in t.zeilen(&inhalt) {
+                let hoehe = t.hoehe.als_mm();
+                e.extend(text(mm(p), zeile, hoehe, TINTE, W::Links, S::Mitte));
+            }
+        }
     }
 }
 
@@ -135,6 +156,7 @@ fn bauteil(
     anfang: &Leistenanfang,
     teil: &crate::Bauteil,
     ohne_nummern: &dyn Fn(&str) -> bool,
+    verweise: bool,
 ) {
     let Some(symbol) = projekt.symbole.get(&teil.symbol) else {
         return;
@@ -217,6 +239,9 @@ fn bauteil(
             W::Links,
             S::Mitte,
         ));
+    }
+    if !verweise {
+        return;
     }
     match symbol.art {
         SymbolArt::Spule => {

@@ -8,6 +8,7 @@ pub mod fang;
 pub mod formblatt_editor;
 pub mod projekt_verlauf;
 pub mod symbol_editor;
+pub mod symbol_vorlagen;
 pub mod verlauf;
 
 pub use ansicht::{Ansicht, BildPunkt};

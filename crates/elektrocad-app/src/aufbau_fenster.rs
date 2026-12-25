@@ -15,6 +15,8 @@ pub struct AufbauFenster {
     pub wahl: Option<String>,
     /// Beim Ziehen: Abstand Mauszeiger – linke obere Ecke in mm
     ziehen: Option<Vec2>,
+    /// Gewählte Hutschiene oder gewählter Kanal
+    pub(crate) teile: crate::aufbau_teile::TeileWahl,
     /// Maße für eine neue Platte in mm
     pub neu_breite: i64,
     pub neu_hoehe: i64,
@@ -28,6 +30,7 @@ impl AufbauFenster {
             platte: 0,
             wahl: None,
             ziehen: None,
+            teile: Default::default(),
             neu_breite: 600,
             neu_hoehe: 800,
             meldung: None,
@@ -237,15 +240,22 @@ impl super::ElektroCadApp {
                 (l..=r).contains(&(q.x as f64)) && (o..=u).contains(&(q.y as f64))
             })
         };
+        self.aufbau_teil_markieren(&maler, &zu);
+        // Wo wurde gedrückt? egui meldet ein Ziehen erst ein paar Pixel später
+        let gedrueckt = antwort.ctx.input(|i| i.pointer.press_origin());
+        let start = gedrueckt.or(antwort.interact_pointer_pos());
+        let am_geraet = start.or(antwort.hover_pos()).and_then(treffer).is_some();
         if antwort.clicked()
             && let Some(pos) = antwort.interact_pointer_pos()
         {
             self.aufbau.wahl = treffer(pos).map(|e| e.kennzeichen.clone());
+            self.aufbau.teile = Default::default();
         }
         if antwort.drag_started()
-            && let Some(pos) = antwort.interact_pointer_pos()
+            && let Some(pos) = start
             && let Some(e) = treffer(pos)
         {
+            self.aufbau.teile = Default::default();
             let ecke = Pos2::new(e.position.x.als_mm() as f32, e.position.y.als_mm() as f32);
             self.aufbau.ziehen = Some(mm(pos) - ecke);
             self.aufbau.wahl = Some(e.kennzeichen.clone());
@@ -263,6 +273,13 @@ impl super::ElektroCadApp {
         }
         if antwort.drag_stopped() {
             self.aufbau.ziehen = None;
+        }
+        if self.aufbau.ziehen.is_none()
+            && !am_geraet
+            && let Some(pos) = antwort.interact_pointer_pos().or(antwort.hover_pos())
+        {
+            let rand = (8.0 / massstab) as f64;
+            self.aufbau_teile_maus(&antwort, mm(pos), mm(start.unwrap_or(pos)), rand);
         }
     }
 
@@ -314,6 +331,7 @@ impl super::ElektroCadApp {
             ui.weak("Gerät anklicken oder ziehen. Nahe einer Hutschiene rastet es ein.");
             ui.separator();
         }
+        self.aufbau_teile_seite(ui);
         ui.strong("Belegung");
         for (i, (belegt, laenge)) in aufbau::belegung(&self.projekt.platten[nr])
             .into_iter()

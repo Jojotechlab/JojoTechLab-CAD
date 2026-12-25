@@ -45,7 +45,11 @@ pub fn pruefen_mit(projekt: &Projekt, netzlisten: &[Netzliste]) -> Vec<Regelbefu
     // Motor ohne Schutzleiter: Pin "PE" nicht am Potenzial PE (auch über Klemmen)
     let pe = schutzleiter_netze_mit(projekt, netzlisten);
     for (i, (blatt, liste)) in projekt.blaetter.iter().zip(netzlisten).enumerate() {
-        for t in blatt.bauteile.iter().filter(|t| t.symbol == "motor") {
+        for t in blatt
+            .bauteile
+            .iter()
+            .filter(|t| crate::motorschutz::ist_motor(&t.symbol))
+        {
             let mit_pe = liste.netze.iter().any(|n| {
                 n.anschluesse
                     .iter()
@@ -98,6 +102,12 @@ pub fn pruefen_mit(projekt: &Projekt, netzlisten: &[Netzliste]) -> Vec<Regelbefu
             ));
         }
     }
+    for (blatt, t) in crate::motorschutz::pruefen(projekt, netzlisten) {
+        v.push(befund(Some(blatt), true, t));
+    }
+    for t in kontakte_pruefen(projekt) {
+        v.push(befund(None, true, t));
+    }
     // Schrank-Geräte ohne Artikel. Erst melden, wenn schon Artikel gewählt
     // werden (sonst stört der Hinweis beim ersten Zeichnen).
     let geraete: BTreeSet<String> = crate::aufbau::geraete(projekt)
@@ -126,6 +136,87 @@ pub fn pruefen_mit(projekt: &Projekt, netzlisten: &[Netzliste]) -> Vec<Regelbefu
                 ohne.join(", ")
             ),
         ));
+    }
+    v
+}
+
+/// Kontakte im Artikeltext zählen: "1S+1Ö", "2 NO / 1 NC" → (Schließer, Öffner).
+/// `None` = steht nichts da.
+pub fn kontakte_im_text(text: &str) -> Option<(usize, usize)> {
+    let zeichen: Vec<char> = text.to_uppercase().chars().collect();
+    let (mut s, mut o, mut gefunden) = (0, 0, false);
+    let mut i = 0;
+    while i < zeichen.len() {
+        let start = i;
+        while i < zeichen.len() && zeichen[i].is_ascii_digit() {
+            i += 1;
+        }
+        if i == start {
+            i += 1;
+            continue;
+        }
+        // Nicht mitten in einer Nummer wie "LC1D09" oder "0,75"
+        let frei = start == 0
+            || !(zeichen[start - 1].is_alphanumeric() || ".,-".contains(zeichen[start - 1]));
+        let zahl: String = zeichen[start..i].iter().collect();
+        let mut j = i;
+        while j < zeichen.len() && zeichen[j] == ' ' {
+            j += 1;
+        }
+        let ende = zeichen[j..]
+            .iter()
+            .position(|c| !c.is_alphabetic())
+            .map_or(zeichen.len(), |n| j + n);
+        let wort: String = zeichen[j..ende].iter().collect();
+        let ziel = match wort.as_str() {
+            "S" | "NO" | "SCHLIESSER" => &mut s,
+            "Ö" | "OE" | "NC" | "ÖFFNER" => &mut o,
+            _ => continue,
+        };
+        if frei && let Ok(n) = zahl.parse::<usize>() {
+            *ziel += n;
+            gefunden = true;
+        }
+        i = ende;
+    }
+    gefunden.then_some((s, o))
+}
+
+/// Mehr Hilfskontakte gezeichnet, als der Artikel hat?
+fn kontakte_pruefen(projekt: &Projekt) -> Vec<String> {
+    use ecad_core::SymbolArt;
+    // Gerät → (Schließer, Öffner, Artikeltexte)
+    let mut geraete: BTreeMap<&str, (usize, usize, BTreeSet<&str>)> = BTreeMap::new();
+    for t in projekt.blaetter.iter().flat_map(|b| &b.bauteile) {
+        let e = geraete.entry(&t.kennzeichen).or_default();
+        if let Some(a) = &t.artikel {
+            e.2.insert(&a.bezeichnung);
+        }
+        // Hauptkontakte zählen nicht als Hilfskontakt
+        if t.symbol == "hauptkontakte" {
+            continue;
+        }
+        match projekt.symbole.get(&t.symbol).map(|s| s.art) {
+            Some(SymbolArt::Schliesser) => e.0 += 1,
+            Some(SymbolArt::Oeffner) => e.1 += 1,
+            _ => {}
+        }
+    }
+    let mut v = Vec::new();
+    for (k, (s, o, artikel)) in geraete {
+        // Mehrere Artikel (Schütz + Hilfskontaktblock): Kontakte zusammenzählen
+        let da: Vec<(usize, usize)> = artikel.iter().filter_map(|a| kontakte_im_text(a)).collect();
+        if da.is_empty() {
+            continue;
+        }
+        let hat = da.iter().fold((0, 0), |a, b| (a.0 + b.0, a.1 + b.1));
+        for (name, braucht, hat) in [("Schließer", s, hat.0), ("Öffner", o, hat.1)] {
+            if braucht > hat {
+                v.push(format!(
+                    "{k}: {braucht} {name} gezeichnet, der Artikel hat laut Bezeichnung {hat}"
+                ));
+            }
+        }
     }
     v
 }
@@ -159,6 +250,28 @@ mod tests {
             "{b:?}"
         );
         assert!(b.iter().all(|b| !b.text.contains("-K1,")), "{b:?}");
+    }
+
+    #[test]
+    fn mehr_kontakte_als_der_artikel_hat() {
+        assert_eq!(kontakte_im_text("Schütz 4 kW, 1S+1Ö"), Some((1, 1)));
+        assert_eq!(
+            kontakte_im_text("Contactor 3P 2NO 1 NC 24VDC"),
+            Some((2, 1))
+        );
+        assert_eq!(kontakte_im_text("LC1D09 24V 9 A"), None);
+        assert_eq!(kontakte_im_text("Öffner-Block 2 Öffner"), Some((0, 2)));
+        let mut p = beispiel();
+        let id = p.bauteil("-Q2").unwrap().id;
+        let mut artikel = ecad_core::Artikel {
+            bezeichnung: "Schütz 1S".into(),
+            ..Default::default()
+        };
+        p.artikel_setzen(id, Some(artikel.clone())).unwrap();
+        assert!(kontakte_pruefen(&p).is_empty());
+        artikel.bezeichnung = "Schütz 1NC".into();
+        p.artikel_setzen(id, Some(artikel)).unwrap();
+        assert_eq!(kontakte_pruefen(&p).len(), 1);
     }
 
     /// PE-Schiene, Klemme, grün-gelbe Leitung, Motor: alles richtig.

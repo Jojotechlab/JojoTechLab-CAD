@@ -11,7 +11,21 @@ impl ElektroCadApp {
             return;
         };
         match self.werkzeug {
+            "Einfügen" => {
+                if antwort.clicked_by(links) {
+                    self.einfuegen_klick(p);
+                }
+            }
+            "Text" => {
+                if antwort.clicked_by(links) {
+                    self.text_klick(p);
+                }
+            }
             "Auswahl" => {
+                // Mehrere Teile: Rahmen, Umschalt+Klick, Gruppe ziehen
+                if self.gruppe_maus(antwort, start, p) {
+                    return;
+                }
                 if antwort.clicked_by(links) {
                     // Klick auf einen Anschluss (roter Kreis): neue Leitung beginnt dort
                     if let Some(a) = self.fang {
@@ -19,24 +33,23 @@ impl ElektroCadApp {
                         self.leitung_punkte = vec![a.punkt()];
                         return;
                     }
-                    self.auswahl = treffer(&self.projekt, self.blatt, p, Laenge::mm(1));
+                    self.auswahl = self.treffer_bei(p);
                     self.auswahl_geaendert();
                 }
                 if antwort.drag_started_by(links) {
                     let s = start.unwrap_or(p);
-                    if let Some(Treffer::Bauteil(id)) =
-                        treffer(&self.projekt, self.blatt, s, Laenge::mm(1))
+                    if let Some(Treffer::Bauteil(id)) = self.treffer_bei(s)
                         && let Some(t) = self.projekt.bauteil_nach_id(id)
                     {
                         self.verlauf.merken(&self.projekt);
-                        self.ziehen = Some((id, t.lage.position - s.auf_raster(RASTER)));
+                        self.ziehen = Some((id, t.lage.position - s.auf_raster(self.raster())));
                         self.auswahl = Some(Treffer::Bauteil(id));
                         self.auswahl_geaendert();
                     }
                 }
                 if let Some((id, abstand)) = self.ziehen {
                     if antwort.dragged_by(links) {
-                        let ziel = (p + abstand).auf_raster(RASTER);
+                        let ziel = (p + abstand).auf_raster(self.raster());
                         self.bauteil_schieben(id, ziel);
                     }
                     if antwort.drag_stopped() {
@@ -135,6 +148,9 @@ impl ElektroCadApp {
 
     /// Markiertes Objekt löschen.
     pub(crate) fn auswahl_loeschen(&mut self) {
+        if self.gruppe_loeschen() {
+            return;
+        }
         let Some(t) = self.auswahl.take() else {
             return;
         };
@@ -143,6 +159,7 @@ impl ElektroCadApp {
             Treffer::Bauteil(id) => self.projekt.bauteil_loeschen(id),
             Treffer::Leitung(id) => self.projekt.leitung_loeschen(id),
             Treffer::Raum(id) => self.projekt.raum_loeschen(id),
+            Treffer::Text(id) => self.projekt.text_loeschen(id),
         };
         self.geaendert = true;
     }
@@ -185,6 +202,7 @@ impl ElektroCadApp {
         };
         if ok {
             self.auswahl = None;
+            self.gruppe_leeren();
             self.ziehen = None;
             self.fb.leeren();
             if self.projekt.blatt(self.blatt).is_none()
@@ -213,7 +231,9 @@ impl ElektroCadApp {
 
     /// Eigenschaften des markierten Bauteils oder der Leitung.
     pub(crate) fn auswahl_bearbeiten(&mut self, ui: &mut egui::Ui) {
+        self.gruppe_bearbeiten(ui);
         match self.auswahl {
+            Some(Treffer::Text(id)) => self.text_bearbeiten(ui, id),
             Some(Treffer::Bauteil(id)) => {
                 let Some(t) = self.projekt.bauteil_nach_id(id).cloned() else {
                     return;
@@ -310,6 +330,7 @@ impl ElektroCadApp {
                     );
                     ui.end_row();
                 });
+                self.bauteil_zusatz(ui, id);
                 ui.horizontal(|ui| {
                     if ui.button("Drehen (R)").clicked() {
                         self.auswahl_drehen();

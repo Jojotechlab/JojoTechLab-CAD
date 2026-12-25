@@ -5,8 +5,7 @@ use super::*;
 use ecad_editor::fang::{self, Anschluss};
 
 impl ElektroCadApp {
-    /// Tasten zum Bearbeiten (nicht, wenn gerade in ein Textfeld geschrieben wird
-    /// und nicht, wenn die Maus über dem Symbol-Editor ist).
+    /// Tasten zum Bearbeiten (nicht beim Schreiben und nicht über dem Symbol-Editor).
     pub(crate) fn tasten_bearbeiten(&mut self, ctx: &egui::Context) {
         // Maus über der Platinen-Fläche: dort gelten R, F und Pfeiltasten
         let platine = self.platinen.flaeche.maus_drauf;
@@ -14,6 +13,7 @@ impl ElektroCadApp {
             || self.sym.aktiv
             || self.programm_fenster.frage.is_some()
             || platine
+            || self.simulation_an()
         {
             return;
         }
@@ -21,6 +21,7 @@ impl ElektroCadApp {
             self.fb_tasten(ctx);
             return;
         }
+        self.gruppe_tasten(ctx);
         let (esc, enter, entf, r, z, y) = ctx.input(|i| {
             let strg = i.modifiers.command;
             (
@@ -83,6 +84,13 @@ impl ElektroCadApp {
             self.geaendert = true;
             return;
         }
+        if self.mehr.gruppe_zug.is_some() {
+            self.gruppe_leeren();
+            self.rueckgaengig(false);
+            return;
+        }
+        self.mehr.einfuegen = None;
+        self.gruppe_leeren();
         self.leitung_punkte.clear();
         self.raum_start = None;
         if self.werkzeug == "Auswahl" {
@@ -93,13 +101,18 @@ impl ElektroCadApp {
 
     /// Markiertes Bauteil um (dx, dy) Rasterschritte schieben. Leitungen gehen mit.
     pub(crate) fn auswahl_schieben(&mut self, dx: i64, dy: i64) {
+        let r = self.raster().0;
+        let d = Punkt::neu(Laenge(dx * r), Laenge(dy * r));
+        if self.gruppe_schritt(d) {
+            return;
+        }
         let Some(Treffer::Bauteil(id)) = self.auswahl else {
             return;
         };
         let Some(t) = self.projekt.bauteil_nach_id(id) else {
             return;
         };
-        let ziel = t.lage.position + Punkt::neu(Laenge(dx * RASTER.0), Laenge(dy * RASTER.0));
+        let ziel = t.lage.position + d;
         self.verlauf.merken(&self.projekt);
         self.bauteil_schieben(id, ziel);
     }
@@ -194,9 +207,7 @@ impl ElektroCadApp {
     /// Rechtsklick auf die Zeichenfläche: Menü für Leitung, Bauteil oder Fläche.
     pub(crate) fn kontextmenue(&mut self, antwort: &egui::Response) {
         if antwort.secondary_clicked() {
-            self.kontext_treffer = self
-                .maus_welt
-                .and_then(|p| treffer(&self.projekt, self.blatt, p, Laenge::mm(1)));
+            self.kontext_treffer = self.maus_welt.and_then(|p| self.treffer_bei(p));
         }
         antwort.context_menu(|ui| {
             match self.kontext_treffer {
@@ -212,13 +223,14 @@ impl ElektroCadApp {
                         ui.close();
                     }
                     if ui.button("Leitung löschen").clicked() {
-                        self.auswahl = Some(t);
+                        self.auswahl_setzen(t);
                         self.auswahl_loeschen();
                         ui.close();
                     }
                 }
                 Some(t @ Treffer::Bauteil(_)) => {
-                    ui.strong("Bauteil");
+                    self.bauteil_info(ui, t);
+                    ui.separator();
                     if ui.button("Bauteil auswählen").clicked() {
                         self.auswahl_setzen(t);
                         ui.close();
@@ -239,7 +251,7 @@ impl ElektroCadApp {
                         ui.close();
                     }
                     if ui.button("Bauteil löschen").clicked() {
-                        self.auswahl = Some(t);
+                        self.auswahl_setzen(t);
                         self.auswahl_loeschen();
                         ui.close();
                     }
@@ -251,7 +263,21 @@ impl ElektroCadApp {
                         ui.close();
                     }
                     if ui.button("Raum löschen").clicked() {
-                        self.auswahl = Some(t);
+                        self.auswahl_setzen(t);
+                        self.auswahl_loeschen();
+                        ui.close();
+                    }
+                }
+                Some(t @ Treffer::Text(_)) => {
+                    ui.strong("Text");
+                    if ui.button("Text ändern").clicked() {
+                        self.auswahl_setzen(t);
+                        self.eigenschaften_offen = true;
+                        self.mehr.text_fokus = true;
+                        ui.close();
+                    }
+                    if ui.button("Text löschen").clicked() {
+                        self.auswahl_setzen(t);
                         self.auswahl_loeschen();
                         ui.close();
                     }
@@ -270,6 +296,33 @@ impl ElektroCadApp {
                 ui.close();
             }
         });
+    }
+
+    /// Rechtsklick-Menü, oben: was ist das für ein Bauteil?
+    fn bauteil_info(&self, ui: &mut egui::Ui, t: Treffer) {
+        let Treffer::Bauteil(id) = t else { return };
+        let Some(b) = self.projekt.bauteil_nach_id(id) else {
+            return;
+        };
+        ui.strong(&b.kennzeichen);
+        ui.weak(format!("Symbol: {}", b.symbol));
+        match &b.artikel {
+            Some(a) => {
+                let teile = [&a.hersteller, &a.bezeichnung, &a.artikelnummer];
+                let teile: Vec<&str> = teile.iter().map(|t| t.as_str()).collect();
+                let text = teile.join(" ");
+                ui.weak(format!("Artikel: {}", text.trim()));
+            }
+            None => drop(ui.weak("Artikel: –")),
+        }
+        let nr = self.projekt.blatt_nummer(self.blatt).unwrap_or(1);
+        let feld = self
+            .projekt
+            .format_von(self.blatt)
+            .feld_bei(b.lage.position);
+        if let Some(f) = feld {
+            ui.weak(format!("Ort: {}", seitenverweis(nr, f)));
+        }
     }
 
     /// Vorhandenes Symbol im Symbol-Editor öffnen (zum Bearbeiten).
@@ -313,6 +366,7 @@ impl ElektroCadApp {
 
     /// Objekt markieren, Werkzeug auf Auswahl stellen.
     fn auswahl_setzen(&mut self, t: Treffer) {
+        self.gruppe_leeren();
         self.leitung_punkte.clear();
         self.werkzeug = "Auswahl";
         self.auswahl = Some(t);
