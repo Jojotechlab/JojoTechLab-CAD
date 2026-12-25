@@ -10,7 +10,7 @@ use std::process::ExitCode;
 use ecad_mcp::{Server, pfade::Pfade};
 
 const HILFE: &str = "\
-ecad-mcp: MCP-Server für ElektroCAD (für Claude Desktop / Claude Code)
+ecad-mcp: MCP-Server für JojoTechLab CAD (für Claude Desktop / Claude Code)
 
   ecad-mcp                  alle Pfade erlaubt
   ecad-mcp --ordner <pfad>  nur Dateien in diesem Ordner (empfohlen)

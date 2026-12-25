@@ -120,7 +120,7 @@ impl ElektroCadApp {
         ui.horizontal_wrapped(|ui| {
             self.datei_menue(ui);
             self.formblatt_menue(ui);
-            ui.heading("ElektroCAD");
+            ui.heading("JojoTechLab CAD");
             ui.separator();
             for modul in Modul::ALLE
                 .into_iter()

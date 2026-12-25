@@ -70,5 +70,5 @@ pub use verweise::{SchienenVerweis, schienen_verweise};
 /// Name des Crates, für Diagnose und Versionsanzeige.
 pub const NAME: &str = env!("CARGO_PKG_NAME");
 
-/// Version von ElektroCAD.
+/// Version von JojoTechLab CAD.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");

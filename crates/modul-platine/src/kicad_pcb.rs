@@ -6,7 +6,7 @@
 //! Pads und Linien sind schon fertig gedreht/gespiegelt. Die Geometrie ist
 //! exakt, nur der Drehwinkel des Bauteils steht nicht extra in der Datei.
 //!
-//! KiCad und ElektroCAD: beide mm, Y nach unten → Koordinaten 1:1,
+//! KiCad und JojoTechLab CAD: beide mm, Y nach unten → Koordinaten 1:1,
 //! nur um 50 mm verschoben (sonst liegt die Platine links oben neben dem Blatt).
 
 use std::collections::BTreeMap;
@@ -290,7 +290,7 @@ fn footprint(
 /// Ganze Platine als .kicad_pcb-Text.
 pub fn kicad_pcb(platine: &Platine) -> String {
     let netze = netz_nummern(platine);
-    let mut t = String::from("(kicad_pcb (version 20221018) (generator \"elektrocad\")\n");
+    let mut t = String::from("(kicad_pcb (version 20221018) (generator \"jojotechlab-cad\")\n");
     let _ = writeln!(t, "  (general (thickness {}))", z(platine.dicke.0));
     t.push_str("  (paper \"A4\")\n");
     t.push_str(&lagen(platine));

@@ -11,6 +11,7 @@ pub mod aussehen;
 pub mod letzte;
 pub mod makro;
 pub mod mcp_sperre;
+pub mod ordner;
 pub mod programm;
 mod schreiben;
 pub mod symbole;
@@ -27,7 +28,7 @@ use serde::{Deserialize, Serialize};
 /// Name des Crates, für Diagnose und Versionsanzeige.
 pub const NAME: &str = env!("CARGO_PKG_NAME");
 
-/// Kennung am Dateianfang.
+/// Kennung am Dateianfang. Bleibt beim alten Programmnamen, damit alle Pläne lesbar bleiben.
 pub const FORMAT_KENNUNG: &str = "elektrocad";
 
 /// Aktuelle Version des Dateiformats. Bei Änderungen am Format erhöhen.
@@ -57,9 +58,9 @@ pub enum LadeFehler {
     Datei(std::io::Error),
     /// Kein gültiges JSON oder falscher Aufbau.
     Json(serde_json::Error),
-    /// Keine ElektroCAD-Datei.
+    /// Keine JojoTechLab-CAD-Datei.
     FalschesFormat(String),
-    /// Datei ist von einer neueren ElektroCAD-Version.
+    /// Datei ist von einer neueren JojoTechLab-CAD-Version.
     ZuNeu(u32),
     /// Inhalt ist widersprüchlich (z. B. doppeltes Kennzeichen).
     Inhalt(Vec<Fehler>),
@@ -71,7 +72,7 @@ impl fmt::Display for LadeFehler {
             LadeFehler::Datei(e) => write!(f, "Dateifehler: {e}"),
             LadeFehler::Json(e) => write!(f, "Datei ist beschädigt: {e}"),
             LadeFehler::FalschesFormat(k) => {
-                write!(f, "Keine ElektroCAD-Datei (Kennung \"{k}\")")
+                write!(f, "Keine JojoTechLab-CAD-Datei (Kennung \"{k}\")")
             }
             LadeFehler::ZuNeu(v) => write!(
                 f,

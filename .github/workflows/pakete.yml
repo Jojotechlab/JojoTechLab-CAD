@@ -1,0 +1,128 @@
+# Baut fertige Programme zum Herunterladen für Windows und Linux.
+#
+# Von selbst: wenn sich der Paketbau oder die Versionsnummer (Cargo.toml) ändert
+# Von Hand:   bei GitHub unter Actions -> Pakete -> Run workflow
+#
+# Auf „main“ entsteht dabei ein Release-ENTWURF mit den Dateien. Öffentlich
+# wird er erst, wenn jemand bei GitHub auf „Publish release“ klickt.
+name: Pakete
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - Cargo.toml
+      - paket/**
+      - .github/workflows/pakete.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pakete-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  lizenzen:
+    name: Lizenztexte sammeln
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - name: cargo-about holen (feste Version, mit Prüfsumme)
+        env:
+          VERSION: 0.9.3
+          SHA256: 3ad1e94ea1e63d69d1961f4fb15ccbbe9575d906111f96d2cb4dce6df48f71b4
+        run: |
+          curl -sSfLo about.tar.gz "https://github.com/EmbarkStudios/cargo-about/releases/download/$VERSION/cargo-about-$VERSION-x86_64-unknown-linux-musl.tar.gz"
+          echo "$SHA256  about.tar.gz" | sha256sum -c
+          tar xzf about.tar.gz -C ~/.cargo/bin --strip-components=1 --wildcards '*/cargo-about'
+      - run: paket/lizenzen.sh
+      - uses: actions/upload-artifact@v7
+        with:
+          name: lizenzen
+          path: target/lizenzen
+          if-no-files-found: error
+
+  paket:
+    name: Paket (${{ matrix.system }})
+    needs: lizenzen
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - system: windows
+            os: windows-latest
+          - system: linux
+            os: ubuntu-latest
+            container: ubuntu:22.04 # älteres System, damit es auch auf älteren Rechnern läuft
+            starter: xvfb-run -a
+    runs-on: ${{ matrix.os }}
+    container: ${{ matrix.container }}
+    timeout-minutes: 45
+    env:
+      # Windows: C-Laufzeit fest einbauen, dann braucht niemand ein Zusatz-Paket
+      CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUSTFLAGS: -C target-feature=+crt-static
+    steps:
+      - name: Werkzeuge installieren (Linux)
+        if: matrix.system == 'linux'
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends build-essential ca-certificates curl \
+            xvfb xauth libegl1 libgl1 libgl1-mesa-dri libx11-xcb1 libxcursor1 libxi6 libxkbcommon-x11-0
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Bauen
+        run: cargo build --release --locked --bins
+      - uses: actions/download-artifact@v8
+        with:
+          name: lizenzen
+          path: target/lizenzen
+      - name: Packen
+        run: paket/packen.sh ${{ matrix.system }}
+      - name: Software-Grafik holen (Windows-Testrechner haben keine Grafikkarte)
+        if: matrix.system == 'windows'
+        env:
+          VERSION: 26.3.3
+          SHA256: 13e1eac06eae95235d9fc539479e76249aae620073db2a9f3724c25a4d92f48c
+        run: |
+          curl -sSfLo mesa.7z "https://github.com/pal1000/mesa-dist-win/releases/download/$VERSION/mesa3d-$VERSION-release-msvc.7z"
+          echo "$SHA256  mesa.7z" | sha256sum -c
+          7z e -bso0 -omesa mesa.7z x64/opengl32.dll x64/libgallium_wgl.dll
+          echo "GRAFIK_DLLS=$PWD/mesa" >> "$GITHUB_ENV"
+      - name: Ausprobieren
+        env:
+          GALLIUM_DRIVER: llvmpipe # Grafik rechnet der Prozessor
+        run: ${{ matrix.starter }} paket/probe.sh target/pakete/*-x64.*
+      - uses: actions/upload-artifact@v7
+        with:
+          name: paket-${{ matrix.system }}
+          path: target/pakete/*-x64.*
+          if-no-files-found: error
+
+  entwurf:
+    name: Release-Entwurf anlegen
+    if: github.ref == 'refs/heads/main'
+    needs: paket
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: paket-*
+          path: target/pakete
+          merge-multiple: true
+      - run: paket/entwurf.sh
+        env:
+          GH_TOKEN: ${{ github.token }}

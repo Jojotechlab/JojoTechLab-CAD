@@ -233,7 +233,7 @@ fn bohrungen(platine: &Platine) -> String {
     for v in &platine.vias {
         werkzeuge.entry(v.bohrung.0).or_default().push(v.position);
     }
-    let mut t = String::from("M48\n; ElektroCAD Bohrdatei, durchkontaktiert (PTH)\nMETRIC\n");
+    let mut t = String::from("M48\n; JojoTechLab CAD Bohrdatei, durchkontaktiert (PTH)\nMETRIC\n");
     for (i, d) in werkzeuge.keys().enumerate() {
         let _ = writeln!(t, "T{}C{:.3}", i + 1, *d as f64 / 1e6);
     }

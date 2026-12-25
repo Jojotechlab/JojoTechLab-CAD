@@ -1,0 +1,47 @@
+{NAME} {VERSION} für Linux (64 Bit)
+========================================================
+
+BETA: Das ist eine Testversion. Sie kann noch Fehler haben.
+Sichere wichtige Pläne und prüfe jeden Export.
+
+
+STARTEN
+
+1. Archiv entpacken
+2. Im Ordner starten:  ./{DATEI}
+
+Läuft ab Ubuntu 22.04, Linux Mint 21 und Debian 12.
+Startet es nicht, fehlt oft ein Paket:
+
+   sudo apt install libxkbcommon-x11-0
+
+Lade das Programm nur von dieser Seite:
+{REPO}/releases
+
+
+WAS IST IN DIESEM ORDNER?
+
+   {DATEI}   das Programm
+   ecad              Kommandozeile, für Fortgeschrittene (./ecad --help)
+   ecad-mcp          Verbindung zu Claude, freiwillig
+   Lizenzen          Lizenztexte
+
+
+DEINE DATEN
+
+Pläne speicherst du selbst, wo du willst.
+Einstellungen, Vorlagen und Bauteile liegen in:  ~/.config/{datei}
+Programm entfernen: den Programm-Ordner löschen.
+
+
+SICHERHEIT
+
+{NAME} ist ein Hilfsmittel. Pläne für Anlagen und Schaltschränke
+muss immer eine Elektrofachkraft prüfen.
+
+
+LIZENZ
+
+GNU GPL, Version 3. Es gibt keine Garantie.
+Copyright (C) 2026 Jojotechlab
+Quellcode: {REPO}/tree/v{VERSION}

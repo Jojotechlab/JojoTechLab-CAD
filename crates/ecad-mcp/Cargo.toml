@@ -1,6 +1,6 @@
 [package]
 name = "ecad-mcp"
-description = "MCP-Server: Claude Desktop / Claude Code steuern ElektroCAD über ecad"
+description = "MCP-Server: Claude Desktop / Claude Code steuern JojoTechLab CAD über ecad"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

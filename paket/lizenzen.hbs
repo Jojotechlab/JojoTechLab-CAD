@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fremde Bausteine und ihre Lizenzen</title>
+<style>
+  body { max-width: 52rem; margin: 2rem auto; padding: 0 1rem; font: 1rem/1.5 sans-serif; color: #222; background: #fff; }
+  section { margin-top: 2.5rem; border-top: 1px solid #ccc; }
+  ul.liste { columns: 16rem; padding-left: 1.2rem; }
+  pre { white-space: pre-wrap; background: #f4f4f4; padding: 1rem; font-size: .85rem; }
+</style>
+</head>
+<body>
+<h1>Fremde Bausteine und ihre Lizenzen</h1>
+<p>In diesem Programm stecken freie Bausteine von anderen. Danke an alle, die daran arbeiten!</p>
+<p>Das Programm selbst steht unter der GNU GPL, Version 3 (Datei „GPL-3.0.txt“).
+Die Lizenzen der Schriften liegen im Ordner „Schriften“, die der Rust-Standardbibliothek
+in „Rust-Standardbibliothek.html“. Die Datenbank SQLite ist gemeinfrei (public domain).</p>
+<h2>Übersicht</h2>
+<ul>
+{{#each overview}}
+  <li><a href="#{{id}}">{{name}}</a> ({{count}})</li>
+{{/each}}
+</ul>
+{{#each licenses}}
+<section{{#if first_of_kind}} id="{{id}}"{{/if}}>
+<h2>{{name}}</h2>
+<p>Gilt für:</p>
+<ul class="liste">
+{{#each used_by}}
+  <li><a href="https://crates.io/crates/{{crate.name}}/{{crate.version}}">{{crate.name}} {{crate.version}}</a></li>
+{{/each}}
+</ul>
+<pre>{{text}}</pre>
+</section>
+{{/each}}
+</body>
+</html>

@@ -79,11 +79,11 @@ pub fn kurzname(pfad: &Path) -> String {
 }
 
 fn dialog() -> rfd::FileDialog {
-    rfd::FileDialog::new().add_filter("ElektroCAD-Projekt", &["json"])
+    rfd::FileDialog::new().add_filter("JojoTechLab-CAD-Projekt", &["json"])
 }
 
 impl super::ElektroCadApp {
-    /// Fenstertitel, z. B. "ElektroCAD 1.0.0-beta.1 – haus.json *".
+    /// Fenstertitel, z. B. "JojoTechLab CAD 1.0.0-beta.1 – haus.json *".
     pub(crate) fn titel(&self) -> String {
         let name = self
             .datei
@@ -92,7 +92,7 @@ impl super::ElektroCadApp {
             .map(kurzname)
             .unwrap_or_else(|| "unbenannt".into());
         let stern = if self.datei.ungespeichert { " *" } else { "" };
-        format!("ElektroCAD {} – {name}{stern}", ecad_core::VERSION)
+        format!("JojoTechLab CAD {} – {name}{stern}", ecad_core::VERSION)
     }
 
     /// Menü "Datei" im Kopf.
@@ -395,7 +395,7 @@ mod tests {
     #[test]
     fn titel_zeigt_die_version() {
         let app = crate::ElektroCadApp::neu();
-        let erwartet = format!("ElektroCAD {} – unbenannt", ecad_core::VERSION);
+        let erwartet = format!("JojoTechLab CAD {} – unbenannt", ecad_core::VERSION);
         assert_eq!(app.titel(), erwartet);
     }
 

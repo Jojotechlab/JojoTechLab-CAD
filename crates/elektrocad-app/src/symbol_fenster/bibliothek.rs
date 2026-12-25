@@ -28,7 +28,7 @@ fn pfad_waehlen(speichern: bool) -> Option<PathBuf> {
     if let Some(p) = std::env::var_os("ELEKTROCAD_SYMBOL_BIB").filter(|p| !p.is_empty()) {
         return Some(PathBuf::from(p));
     }
-    let d = rfd::FileDialog::new().add_filter("ElektroCAD-Symbole", &[bib::DATEIENDUNG]);
+    let d = rfd::FileDialog::new().add_filter("JojoTechLab-CAD-Symbole", &[bib::DATEIENDUNG]);
     if speichern {
         d.set_file_name("meine_symbole.json")
             .save_file()

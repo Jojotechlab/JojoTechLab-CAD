@@ -41,7 +41,7 @@ fn handschlag() {
     );
     assert_eq!(a["id"], 7);
     assert_eq!(a["result"]["protocolVersion"], "2025-06-18");
-    assert_eq!(a["result"]["serverInfo"]["name"], "elektrocad");
+    assert_eq!(a["result"]["serverInfo"]["name"], "jojotechlab-cad");
     assert!(a["result"]["capabilities"]["tools"].is_object());
     // Unbekannte Version: unsere neueste
     let a = frage(&s, "initialize", json!({"protocolVersion": "1999-01-01"}));

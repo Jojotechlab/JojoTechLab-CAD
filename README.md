@@ -1,4 +1,4 @@
-# ElektroCAD
+# JojoTechLab CAD
 
 Schaltpläne und Platinen in einem Programm. Offline, ohne Konto, in Rust geschrieben.
 
@@ -11,7 +11,7 @@ Schaltpläne und Platinen in einem Programm. Offline, ohne Konto, in Rust geschr
 > **Beta (1.0.0-beta.1):** Das ist eine Testversion. Es kann noch Fehler geben.
 > Sichere wichtige Pläne und prüfe jeden Export.
 
-> **Sicherheit:** ElektroCAD ist ein Hilfsmittel. Pläne für Anlagen und
+> **Sicherheit:** JojoTechLab CAD ist ein Hilfsmittel. Pläne für Anlagen und
 > Schaltschränke muss immer eine Elektrofachkraft prüfen.
 > Eine leere Fehlerliste heißt nicht „sicher“.
 
@@ -73,8 +73,25 @@ Schaltpläne und Platinen in einem Programm. Offline, ohne Konto, in Rust geschr
 
 ## Installieren
 
-Du baust das Programm selbst aus dem Quellcode.
-Es ist für Windows, Linux und macOS gedacht.
+### Fertig herunterladen (Windows und Linux)
+
+1. Die Seite [Releases](https://github.com/Jojotechlab/ElektroCAD/releases) öffnen.
+2. Bei der neuesten Version unter **Assets** die Datei für dein System anklicken:
+
+| System | Datei endet auf |
+|---|---|
+| Windows 10 und 11 (64 Bit) | `windows-x64.zip` |
+| Linux (64 Bit, ab Ubuntu 22.04 oder Debian 12) | `linux-x64.tar.gz` |
+
+3. Die Datei entpacken. Unter Windows: Rechtsklick → „Alle extrahieren“.
+4. `JojoTechLab-CAD.exe` starten (Linux: `./JojoTechLab-CAD`).
+
+> **Windows warnt beim ersten Start?** Das Programm ist nicht signiert.
+> Klicke auf „Weitere Informationen“ und dann auf „Trotzdem ausführen“.
+
+Für den Mac gibt es noch keine fertige Datei.
+
+### Selbst bauen (auch macOS)
 
 1. [Rust](https://rustup.rs) installieren (Version 1.89 oder neuer).
    Unter Windows gehören die „C++ Build Tools“ von Visual Studio dazu,
@@ -158,7 +175,7 @@ Pläne lesen, prüfen und ändern. Das ist freiwillig und im Programm abschaltba
 Lässt du Claude einen Plan lesen, geht dessen Inhalt an Claude.
 Einrichten: [crates/ecad-mcp/README.md](crates/ecad-mcp/README.md)
 
-Beide Programme liegen nach dem Bauen auch in `target/release`.
+Beide Programme liegen im fertigen Paket neben JojoTechLab CAD, nach dem Bauen in `target/release`.
 
 ## Was noch fehlt
 
@@ -192,13 +209,20 @@ cargo run -p ecad-cli -- --help        # Kommandozeile
 cargo test --workspace                 # alle Tests
 ```
 
-- Einstellungen: `einstellungen.json` neben dem Vorlagen-Ordner
-  (anderer Pfad: Umgebungsvariable `ELEKTROCAD_EINSTELLUNGEN`)
+- Einstellungen, Bauteil-Datenbank und Vorlagen: Windows `%APPDATA%\JojoTechLab CAD`,
+  Linux `~/.config/jojotechlab-cad`, macOS `~/Library/Application Support/JojoTechLab CAD`
+  (anderer Pfad für `einstellungen.json`: Umgebungsvariable `ELEKTROCAD_EINSTELLUNGEN`)
+- Früher hieß das Programm ElektroCAD. Einige interne Namen sind geblieben, zum Beispiel
+  das Crate `elektrocad-app` und die Kennung in den Dateien. So lassen sich alte Pläne
+  weiter öffnen. Auch ein alter Daten-Ordner „ElektroCAD“ wird weiter benutzt.
 - Welche Stufe was zeigt: `crates/elektrocad-app/src/stufen.rs`
+- Fertige Pakete: Ordner `paket`, gebaut von GitHub Actions („Pakete“).
+  Neue Version: Nummer in `Cargo.toml` erhöhen. Nach dem Merge in `main` liegt
+  unter „Releases“ ein Entwurf bereit, den du nur noch veröffentlichst.
 
 ## Lizenz
 
-ElektroCAD ist Open Source unter der **GNU GPL, Version 3** (`GPL-3.0-only`).
+JojoTechLab CAD ist Open Source unter der **GNU GPL, Version 3** (`GPL-3.0-only`).
 Der volle Text steht in [LICENSE](LICENSE).
 
 - Du darfst das Programm kostenlos nutzen, ändern und weitergeben.

@@ -39,7 +39,7 @@ impl ElektroCadApp {
         ui.horizontal_wrapped(|ui| {
             if ui.button("Alte Datei wählen …").clicked()
                 && let Some(p) = rfd::FileDialog::new()
-                    .add_filter("ElektroCAD-Projekt", &["json", "sicherung"])
+                    .add_filter("JojoTechLab-CAD-Projekt", &["json", "sicherung"])
                     .set_title("Mit welchem Stand vergleichen?")
                     .pick_file()
             {
