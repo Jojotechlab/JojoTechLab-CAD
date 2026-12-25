@@ -1,0 +1,26 @@
+# Einstellungen für cargo-about: sammelt die Lizenztexte aller fremden Bausteine.
+#
+# Erlaubt sind nur Lizenzen, die zur GPL-3.0 passen. Bringt ein neuer Baustein
+# eine andere Lizenz mit, bricht der Paketbau ab. Dann erst prüfen, ob sie passt.
+# Bei „MIT oder Apache-2.0“ gilt die Lizenz, die hier weiter oben steht.
+accepted = [
+    "Apache-2.0",
+    "MIT",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "ISC",
+    "Zlib",
+    "BSL-1.0",
+    "Unicode-3.0",
+    # nur Schriften
+    "OFL-1.1",
+    "Ubuntu-font-1.0",
+]
+
+# Nur Bausteine, die im fertigen Programm stecken
+targets = ["x86_64-pc-windows-msvc", "x86_64-unknown-linux-gnu"]
+ignore-build-dependencies = true
+ignore-dev-dependencies = true
+
+# Unsere eigenen Crates auslassen
+private = { ignore = true }

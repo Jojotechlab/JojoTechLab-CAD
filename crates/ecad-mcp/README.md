@@ -46,6 +46,8 @@ cargo build --release -p ecad-mcp
 
 Programm: `target/release/ecad-mcp` (Windows: `ecad-mcp.exe`).
 
+Im fertigen Paket zum Herunterladen liegt es schon neben ElektroCAD.
+
 ## Einrichten
 
 **Wichtig:** `--ordner` angeben. Dann darf Claude nur Dateien in diesem

@@ -1,0 +1,52 @@
+{NAME} {VERSION} für Windows 10 und 11 (64 Bit)
+========================================================
+
+BETA: Das ist eine Testversion. Sie kann noch Fehler haben.
+Sichere wichtige Pläne und prüfe jeden Export.
+
+
+STARTEN
+
+1. ZIP-Datei entpacken: Rechtsklick -> "Alle extrahieren"
+2. {NAME}.exe doppelklicken
+
+Beim ersten Start warnt Windows: "Der Computer wurde durch Windows
+geschützt". Das kommt, weil das Programm nicht signiert ist.
+Eine Signatur kostet Geld.
+
+   -> "Weitere Informationen" anklicken
+   -> "Trotzdem ausführen" anklicken
+
+Lade das Programm nur von dieser Seite:
+{REPO}/releases
+
+Ist in Windows 11 "Smart App Control" an, kann Windows das Programm ganz
+sperren. Eine Ausnahme für ein einzelnes Programm gibt es dort nicht.
+
+
+WAS IST IN DIESEM ORDNER?
+
+   {NAME}.exe    das Programm
+   ecad.exe          Kommandozeile, für Fortgeschrittene (ecad --help)
+   ecad-mcp.exe      Verbindung zu Claude, freiwillig
+   Lizenzen          Lizenztexte
+
+
+DEINE DATEN
+
+Pläne speicherst du selbst, wo du willst.
+Einstellungen, Vorlagen und Bauteile liegen in:  %APPDATA%\{NAME}
+Programm entfernen: diesen Ordner löschen.
+
+
+SICHERHEIT
+
+{NAME} ist ein Hilfsmittel. Pläne für Anlagen und Schaltschränke
+muss immer eine Elektrofachkraft prüfen.
+
+
+LIZENZ
+
+GNU GPL, Version 3. Es gibt keine Garantie.
+Copyright (C) 2026 Jojotechlab
+Quellcode: {REPO}/tree/v{VERSION}
