@@ -75,7 +75,7 @@ Schaltpläne und Platinen in einem Programm. Offline, ohne Konto, in Rust geschr
 
 ### Fertig herunterladen (Windows und Linux)
 
-1. Die Seite [Releases](https://github.com/Jojotechlab/ElektroCAD/releases) öffnen.
+1. Die Seite [Releases](https://github.com/Jojotechlab/JojoTechLab-CAD/releases) öffnen.
 2. Bei der neuesten Version unter **Assets** die Datei für dein System anklicken:
 
 | System | Datei endet auf |
@@ -99,8 +99,8 @@ Für den Mac gibt es noch keine fertige Datei.
 2. Quellcode holen und bauen:
 
 ```
-git clone https://github.com/Jojotechlab/ElektroCAD.git
-cd ElektroCAD
+git clone https://github.com/Jojotechlab/JojoTechLab-CAD.git
+cd JojoTechLab-CAD
 cargo build --release
 ```
 

@@ -4,7 +4,7 @@
 # So heißt das Programm im Paket und im Release. Nur hier ändern.
 NAME="JojoTechLab CAD"  # in Texten
 DATEI="JojoTechLab-CAD" # in Dateinamen, ohne Leerzeichen
-REPO="https://github.com/Jojotechlab/ElektroCAD"
+REPO="https://github.com/Jojotechlab/JojoTechLab-CAD"
 
 # Versionsnummer aus Cargo.toml, z. B. 1.0.0-beta.1
 VERSION="$(cargo pkgid --locked -p elektrocad-app)"
