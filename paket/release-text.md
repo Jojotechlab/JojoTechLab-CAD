@@ -1,28 +1,28 @@
-**Beta: Das ist eine Testversion.** Sie kann noch Fehler haben. Sichere wichtige Pläne und prüfe jeden Export.
+**Beta: This is a test version.** It may still have bugs. Back up important plans and check every export.
 
-## Herunterladen
+## Download
 
-Klicke unten bei **Assets** auf die Datei für dein System:
+Click the file for your system under **Assets** below:
 
-| System | Datei |
+| System | File |
 |---|---|
-| Windows 10 und 11 (64 Bit) | `{DATEI}-{VERSION}-windows-x64.zip` |
-| Linux (64 Bit, ab Ubuntu 22.04 oder Debian 12) | `{DATEI}-{VERSION}-linux-x64.tar.gz` |
+| Windows 10 and 11 (64-bit) | `{DATEI}-{VERSION}-windows-x64.zip` |
+| Linux (64-bit, Ubuntu 22.04, Debian 12 or newer) | `{DATEI}-{VERSION}-linux-x64.tar.gz` |
 
-Für den Mac gibt es noch keine fertige Datei.
+There is no ready-made file for Mac yet. The program itself is in German for now.
 
-## Starten unter Windows
+## Start on Windows
 
-1. ZIP-Datei entpacken: Rechtsklick → „Alle extrahieren“
-2. `{DATEI}.exe` doppelklicken
-3. Windows warnt beim ersten Start, weil das Programm nicht signiert ist: „Weitere Informationen“ → „Trotzdem ausführen“
+1. Unzip the file: right-click → "Extract All"
+2. Double-click `{DATEI}.exe`
+3. Windows shows a warning on the first start because the program is not signed: "More info" → "Run anyway"
 
-## Starten unter Linux
+## Start on Linux
 
-Archiv entpacken und im Ordner `./{DATEI}` starten.
+Unpack the archive and run `./{DATEI}` in the folder.
 
-Mehr steht in der Datei `LIESMICH.txt` im Paket.
+You can find more details in the file `LIESMICH.txt` in the package (in German).
 
-## Sicherheit
+## Safety
 
-{NAME} ist ein Hilfsmittel. Pläne für Anlagen und Schaltschränke muss immer eine Elektrofachkraft prüfen.
+{NAME} is only an aid. Plans for electrical installations and control cabinets must always be checked by a qualified electrician.
