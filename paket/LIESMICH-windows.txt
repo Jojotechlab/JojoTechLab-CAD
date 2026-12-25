@@ -8,7 +8,7 @@ Sichere wichtige Pläne und prüfe jeden Export.
 STARTEN
 
 1. ZIP-Datei entpacken: Rechtsklick -> "Alle extrahieren"
-2. {NAME}.exe doppelklicken
+2. {DATEI}.exe doppelklicken
 
 Beim ersten Start warnt Windows: "Der Computer wurde durch Windows
 geschützt". Das kommt, weil das Programm nicht signiert ist.
@@ -26,17 +26,17 @@ sperren. Eine Ausnahme für ein einzelnes Programm gibt es dort nicht.
 
 WAS IST IN DIESEM ORDNER?
 
-   {NAME}.exe    das Programm
-   ecad.exe          Kommandozeile, für Fortgeschrittene (ecad --help)
-   ecad-mcp.exe      Verbindung zu Claude, freiwillig
-   Lizenzen          Lizenztexte
+   {DATEI}.exe   das Programm
+   ecad.exe              Kommandozeile, für Fortgeschrittene (ecad --help)
+   ecad-mcp.exe          Verbindung zu Claude, freiwillig
+   Lizenzen              Lizenztexte
 
 
 DEINE DATEN
 
 Pläne speicherst du selbst, wo du willst.
 Einstellungen, Vorlagen und Bauteile liegen in:  %APPDATA%\{NAME}
-Programm entfernen: diesen Ordner löschen.
+Programm entfernen: den Programm-Ordner löschen.
 
 
 SICHERHEIT

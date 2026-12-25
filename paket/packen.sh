@@ -19,12 +19,12 @@ case "$system" in
     *) echo "Aufruf: paket/packen.sh windows|linux [PROGRAMME] [LIZENZEN]" >&2; exit 1 ;;
 esac
 
-ordner="$NAME-$VERSION-$system-x64"
+ordner="$DATEI-$VERSION-$system-x64"
 ziel="target/pakete/$ordner"
 rm -rf "$ziel" "$ziel.zip" "$ziel.tar.gz"
 mkdir -p "$ziel"
 
-cp "$programme/elektrocad-app$exe" "$ziel/$NAME$exe"
+cp "$programme/elektrocad-app$exe" "$ziel/$DATEI$exe"
 cp "$programme/ecad$exe" "$programme/ecad-mcp$exe" "$ziel/"
 cp -R "$lizenzen" "$ziel/Lizenzen"
 einsetzen "paket/LIESMICH-$system.txt" > "$ziel/LIESMICH.txt"

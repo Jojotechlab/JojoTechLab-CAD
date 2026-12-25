@@ -17,7 +17,7 @@ case "$paket" in
     *) exe=""; tar xzf "$paket" ;;
 esac
 ordner="$(ls)"
-name="${ordner%%-*}"
+name="${ordner%%-[0-9]*}" # alles vor der Versionsnummer
 cd "$ordner"
 
 for datei in LIESMICH.txt Lizenzen/{GPL-3.0.txt,Fremde-Bausteine.html,Rust-Standardbibliothek.html} \
@@ -28,6 +28,9 @@ done
 # Unter Windows darf kein Zusatz-Paket von Microsoft nötig sein
 if [ -n "$exe" ] && LC_ALL=C grep -ailE 'vcruntime140|msvcp140' ./*.exe; then
     fehler "braucht die Visual-C++-Laufzeit, die nicht auf jedem PC ist"
+fi
+if [ -n "$exe" ] && ! 7z l "$name.exe" | grep ICON > /dev/null; then
+    fehler "$name.exe hat kein Programm-Symbol"
 fi
 
 echo "Kommandozeile: Beispielplan anlegen, prüfen, als PDF ausgeben"

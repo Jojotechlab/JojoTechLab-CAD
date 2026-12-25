@@ -8,7 +8,7 @@ Sichere wichtige Pläne und prüfe jeden Export.
 STARTEN
 
 1. Archiv entpacken
-2. Im Ordner starten:  ./{NAME}
+2. Im Ordner starten:  ./{DATEI}
 
 Läuft ab Ubuntu 22.04, Linux Mint 21 und Debian 12.
 Startet es nicht, fehlt oft ein Paket:
@@ -21,17 +21,17 @@ Lade das Programm nur von dieser Seite:
 
 WAS IST IN DIESEM ORDNER?
 
-   {NAME}    das Programm
-   ecad          Kommandozeile, für Fortgeschrittene (./ecad --help)
-   ecad-mcp      Verbindung zu Claude, freiwillig
-   Lizenzen      Lizenztexte
+   {DATEI}   das Programm
+   ecad              Kommandozeile, für Fortgeschrittene (./ecad --help)
+   ecad-mcp          Verbindung zu Claude, freiwillig
+   Lizenzen          Lizenztexte
 
 
 DEINE DATEN
 
 Pläne speicherst du selbst, wo du willst.
-Einstellungen, Vorlagen und Bauteile liegen in:  ~/.config/{name}
-Programm entfernen: diesen Ordner löschen.
+Einstellungen, Vorlagen und Bauteile liegen in:  ~/.config/{datei}
+Programm entfernen: den Programm-Ordner löschen.
 
 
 SICHERHEIT
