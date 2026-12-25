@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <!-- Programm-Symbol: ein Schließer (offener Kontakt). Eigene Zeichnung.
+       Die Leitung liegt bei 16, 24, 32 und 48 Pixeln auf ganzen Pixeln, so bleibt sie scharf. -->
+  <defs><clipPath id="rand"><rect width="256" height="256" rx="56"/></clipPath></defs>
+  <g clip-path="url(#rand)" fill="none" stroke-width="32" stroke-linecap="round">
+    <rect width="256" height="256" fill="#0e6785"/>
+    <path d="M144 -20 V74 M144 180 V276" stroke="#ffffff"/>
+    <path d="M144 180 L74 76" stroke="#ffd21f"/>
+  </g>
+</svg>

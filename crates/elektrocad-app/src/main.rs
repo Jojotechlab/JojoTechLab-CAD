@@ -440,10 +440,21 @@ fn farbfeld(ui: &mut egui::Ui, farbe: Color32) {
     );
 }
 
+/// Programm-Symbol für Titelleiste und Taskleiste.
+fn programm_icon() -> egui::IconData {
+    eframe::icon_data::from_png_bytes(include_bytes!("../icon/icon.png")).unwrap_or_default()
+}
+
+#[test]
+fn programm_icon_laesst_sich_laden() {
+    assert_eq!(programm_icon().width, 256);
+}
+
 fn main() -> eframe::Result {
     let optionen = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
             .with_title(format!("JojoTechLab CAD {}", ecad_core::VERSION))
+            .with_icon(programm_icon())
             .with_inner_size(fenster_groesse()),
         ..Default::default()
     };
