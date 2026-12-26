@@ -261,12 +261,12 @@ struct ElektroCadApp {
 impl ElektroCadApp {
     fn neu() -> Self {
         let (mut projekt, blatt) = ecad_lib::beispiel::schalter_lampe();
-        // Blatt 4: Beispiel Hausinstallation
+        // Blatt 4: Hausinstallation (Grundriss), 5: Bastelschaltung mit LED,
+        // 6+7: Motor im Schaltschrank, 8: Stromlaufplan zu Blatt 4, verknüpft
         let _ = modul_haus::beispiel_blatt(&mut projekt);
-        // Blatt 5: Bastelschaltung mit LED
         let _ = modul_haus::bastel::beispiel_blatt(&mut projekt);
-        // Blatt 6+7: Schaltschrank, Motor Direktanlauf
         let _ = modul_schrank::beispiel_blatt(&mut projekt);
+        let _ = modul_haus::stromlaufplan::beispiel_blatt(&mut projekt);
         let netze = netzliste(&projekt, blatt).unwrap_or_default();
         let mut app = ElektroCadApp {
             modul: Modul::Schaltschrank,

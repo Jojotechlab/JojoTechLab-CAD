@@ -5,12 +5,14 @@
 
 pub mod ausdrucke;
 pub mod bastel;
+pub mod entwurf;
 pub mod nennstrom;
 pub mod pruefregeln;
 pub mod raeume;
 pub mod stromlaufplan;
 pub mod symbole;
 mod tabelle;
+pub mod verknuepfung;
 pub mod verteiler;
 
 use ecad_core::{Fehler, Id, Lage, Projekt, Punkt, Stromkreis};

@@ -17,7 +17,7 @@ use ecad_core::{Blattformat, Id, Projekt, Stromkreis, SymbolArt, schienen_verwei
 /// Blattformat (für Adressen wie "2.C3") und Stromkreise.
 pub(crate) type Stand = (u64, Blattformat, Vec<Stromkreis>);
 
-/// Texte an Spulen und Kontakten eines Blatts.
+/// Texte an den Teilen eines Blatts: Kontaktspiegel und Querverweise.
 #[derive(Default)]
 struct Verweise {
     spiegel: HashMap<Id, Vec<KontaktEintrag>>,
@@ -32,17 +32,18 @@ impl Verweise {
         let teile = projekt.blatt(blatt).map(|b| b.bauteile.as_slice());
         let geraete = Geraete::neu(projekt);
         for teil in teile.unwrap_or_default() {
-            match art(&teil.symbol).unwrap_or_default() {
-                SymbolArt::Spule => {
-                    let k = geraete.kontaktspiegel(teil.id);
-                    v.spiegel.insert(teil.id, k);
-                }
-                a if a.ist_kontakt() || a == SymbolArt::Unterbrechung => {
-                    v.angezeigt.insert(teil.id, geraete.querverweis(teil.id));
-                    let auto = geraete.querverweis_auto(teil.id);
-                    v.auto.insert(teil.id, auto.unwrap_or_else(|| "–".into()));
-                }
-                _ => {}
+            let art = art(&teil.symbol).unwrap_or_default();
+            if art == SymbolArt::Spule {
+                let k = geraete.kontaktspiegel(teil.id);
+                v.spiegel.insert(teil.id, k);
+            }
+            // Kontakte und Unterbrechungen immer, andere Teile nur mit Verweis
+            // (gleiches Gerät im Grundriss oder Stromlaufplan)
+            let immer = art.ist_kontakt() || art == SymbolArt::Unterbrechung;
+            let auto = geraete.querverweis_auto(teil.id);
+            if immer || auto.is_some() || teil.verweis.is_some() {
+                v.angezeigt.insert(teil.id, geraete.querverweis(teil.id));
+                v.auto.insert(teil.id, auto.unwrap_or_else(|| "–".into()));
             }
         }
         v

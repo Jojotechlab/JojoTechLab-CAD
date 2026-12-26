@@ -3,6 +3,7 @@
 pub mod beispiel;
 pub mod datenbank;
 pub mod grundsymbole;
+mod leitungsschutz;
 pub mod messplan;
 
 pub use datenbank::{

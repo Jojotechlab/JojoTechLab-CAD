@@ -407,7 +407,9 @@ impl ElektroCadApp {
                     text_farbe,
                 );
             }
-            // Unter dem Kennzeichen: Kontaktspiegel (Spule) oder Querverweis (Kontakt)
+            // Unter dem Kennzeichen, Zeile für Zeile: Stromkreis, Kontaktspiegel
+            // (Spule), Querverweis (Kontakt, Grundriss <-> Stromlaufplan)
+            let mut zeile = i64::from(teil.stromkreis.is_some());
             let unter = |zeile: i64| {
                 Punkt::neu(
                     rechts,
@@ -430,29 +432,29 @@ impl ElektroCadApp {
                 continue;
             }
             if let Some(liste) = self.spiegel.get(&teil.id) {
-                for (i, k) in liste.iter().enumerate() {
+                for k in liste {
                     let art = if k.art == SymbolArt::Oeffner {
                         "Ö"
                     } else {
                         "S"
                     };
-                    let zeile = format!("{art}  {}  {}", k.pins, k.verweis);
                     self.text(
                         &maler,
                         mitte,
-                        unter(i as i64),
+                        unter(zeile),
                         Align2::LEFT_TOP,
-                        &zeile,
+                        &format!("{art}  {}  {}", k.pins, k.verweis),
                         2.2,
                         text_farbe,
                     );
+                    zeile += 1;
                 }
             }
             if let Some(v) = self.querverweise.get(&teil.id) {
                 self.text(
                     &maler,
                     mitte,
-                    unter(0),
+                    unter(zeile),
                     Align2::LEFT_TOP,
                     v,
                     2.2,

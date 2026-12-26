@@ -6,10 +6,10 @@
 //! Pole bei x = -10, 0, +10 mm, Anschlüsse 1/3/5 oben und 2/4/6 unten.
 //!
 //! ```text
-//!  Not-Halt     LS 1-polig    Motorschutz      Netzteil
-//!     |            x            x  x  x       ┌─────────┐
-//!  (──┤ /          \       [I>]─\──\──\       │ ~     / │
-//!     |            |            |  |  |       │   /   = │
+//!  Not-Halt      Motorschutz      Netzteil
+//!     |          x  x  x       ┌─────────┐
+//!  (──┤ /    [I>]─\──\──\       │ ~     / │
+//!     |          |  |  |       │   /   = │
 //! ```
 
 use ecad_core::{Form, PinDef, Punkt, SymbolArt, SymbolDef};
@@ -261,34 +261,6 @@ pub fn schranksymbole() -> Vec<SymbolDef> {
             ],
         ),
         // ── Hauptstrom ──────────────────────────────────────────────
-        symbol("ls_1polig", "F", SymbolArt::Allgemein, zweipol("1", "2"), {
-            // Leitungsschutzschalter nach Jojos Zeichnung:
-            // Zunge, Auslöser-Zickzack mit Pfeil, Kreuz am festen Kontakt
-            vec![
-                Form::linie_mm(&[(0.0, 2.5), (0.0, 5.0)]),
-                Form::linie_mm(&[(0.0, -2.5), (0.0, -5.0)]),
-                Form::linie_mm(&[(0.0, 2.5), (-2.5, -2.5)]),
-                Form::linie_mm(&[
-                    (-1.5, -0.5),
-                    (-2.5, 0.5),
-                    (-3.5, -0.5),
-                    (-4.5, 0.5),
-                    (-3.5, 1.5),
-                    (-4.5, 2.5),
-                ]),
-                // Pfeil klein und hoch genug, damit die Nummer 2 lesbar bleibt
-                Form::linie_mm(&[(-1.0, 0.5), (-1.5, 1.0)]),
-                Form::flaeche_mm(&[(-1.8, 0.7), (-1.2, 1.3), (-2.1, 1.6)]),
-                Form::linie_mm(&[(-0.5, -3.0), (0.5, -4.0)]),
-                Form::linie_mm(&[(0.5, -3.0), (-0.5, -4.0)]),
-                Form::linie_mm(&[(-0.5, -2.5), (0.5, -2.5)]),
-            ]
-        }),
-        symbol("ls_3polig", "F", SymbolArt::Allgemein, dreipol(), {
-            let mut g = drei_pole(schliesser_bei, kreuz_bei, -13.5);
-            g.extend(magnetisch_bei(-13.5));
-            g
-        }),
         symbol("motorschutz", "Q", SymbolArt::Allgemein, dreipol(), {
             // Motorschutzschalter: Leistungsschalter + thermischer und magnetischer Auslöser
             let mut g = drei_pole(schliesser_bei, kreuz_bei, -13.5);

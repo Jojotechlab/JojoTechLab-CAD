@@ -185,6 +185,12 @@ impl<'a> Geraete<'a> {
         (!text.is_empty()).then_some(text)
     }
 
+    /// Wo ein Teil steht, z. B. "2.C3".
+    pub fn ort(&self, teil: Id) -> Option<String> {
+        let (i, t) = self.teil(teil)?;
+        Some(adresse(self.projekt, i, t))
+    }
+
     /// Bauteil nach Id, mit Blattindex.
     pub fn teil(&self, id: Id) -> Option<(usize, &'a Bauteil)> {
         self.nach_id.get(&id).copied()

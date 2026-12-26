@@ -106,7 +106,7 @@ pub fn stueckliste(projekt: &Projekt) -> Vec<Position> {
 }
 
 /// Sortierschlüssel: "-K2" vor "-K10".
-pub(crate) fn natuerlich(s: &str) -> (String, u64, String) {
+pub fn natuerlich(s: &str) -> (String, u64, String) {
     let start = s.find(|c: char| c.is_ascii_digit()).unwrap_or(s.len());
     let ende = s[start..]
         .find(|c: char| !c.is_ascii_digit())

@@ -15,14 +15,14 @@
 //! Anschlussnamen sind bei jedem Hersteller anders. "L" ist der gemeinsame
 //! Anschluss, "1" und "2" sind die geschalteten. Am Bauteil lassen sie sich ändern.
 
-use ecad_core::{Form, PinDef, SymbolArt, SymbolDef};
+use ecad_core::{Fehler, Form, Id, PinDef, Projekt, Punkt, SymbolArt, SymbolDef};
 
 use crate::bastel::pin_f;
 use crate::symbole::{bogen, pin, symbol};
 
 /// Werkzeug-Leiste "Stromlaufplan" im Reiter Haus: (Symbolname, Anzeigename).
-/// Leitungsschutz, Taster und Klemme kommen aus der Grundbibliothek.
-pub const STROMLAUFPLAN: [(&str, &str); 11] = [
+/// LS-Schalter, Taster und Klemme kommen aus der Grundbibliothek.
+pub const STROMLAUFPLAN: [(&str, &str); 12] = [
     ("steckdose_3polig", "Steckdose (L, N, PE)"),
     ("leuchte_3polig", "Leuchte (L, N, PE)"),
     ("ausschalter_kontakt", "Ausschalter"),
@@ -32,7 +32,8 @@ pub const STROMLAUFPLAN: [(&str, &str); 11] = [
     ("taster", "Taster"),
     ("herd_5polig", "Herd (L1–L3, N, PE)"),
     ("durchlauferhitzer_4polig", "Durchlauferhitzer (L1–L3, PE)"),
-    ("sicherung", "Sicherung"),
+    ("ls_1polig", "LS-Schalter 1-polig"),
+    ("ls_3polig", "LS-Schalter 3-polig"),
     ("klemme", "Klemme (Abzweigdose)"),
 ];
 
@@ -267,10 +268,104 @@ fn pin_2_5(nummer: &str, rechts: bool) -> PinDef {
     pin_f(nummer, if rechts { 2.5 } else { -2.5 }, 5.0)
 }
 
+/// Beispielblatt: Stromlaufplan zum Grundriss aus `crate::beispiel_blatt`, fertig
+/// verdrahtet. Gleiche Kennzeichen = gleiche Geräte.
+///
+/// Nur ein Beispiel zum Ausprobieren, keine geprüfte Schaltung!
+pub fn beispiel_blatt(projekt: &mut Projekt) -> Result<Id, Fehler> {
+    let neue = crate::entwurf::fehlende_einsetzen(projekt)?;
+    let b = *neue.first().ok_or(Fehler::BlattUnbekannt(Id(0)))?;
+    projekt.blatt_umbenennen(b, "Stromlaufplan Wohnzimmer")?;
+    let blatt = projekt.blatt(b).cloned();
+    let blatt = blatt.ok_or(Fehler::BlattUnbekannt(b))?;
+    let pin = |p: &Projekt, name: &str, pin: &str| -> Result<Punkt, Fehler> {
+        let mut teile = blatt.bauteile.iter();
+        let teil = teile.find(|t| t.kennzeichen == name);
+        let ort = teil.and_then(|t| p.pin_position(t, pin));
+        ort.ok_or_else(|| Fehler::SymbolUnbekannt(format!("{name}:{pin}")))
+    };
+    // Senkrecht zu einer Potenzialschiene
+    for (name, anschluss, potenzial) in [
+        ("-UV1-F1", "1", "L1"),
+        ("-UV1-F2", "1", "L2"),
+        ("-UV1-F3", "1", "L1"),
+        ("-UV1-F3", "3", "L2"),
+        ("-UV1-F3", "5", "L3"),
+        ("-E2", "N", "N"),
+        ("-E2", "PE", "PE"),
+        ("-X3", "N", "N"),
+        ("-X3", "PE", "PE"),
+        ("-X4", "N", "N"),
+        ("-X4", "PE", "PE"),
+        ("-E3", "N", "N"),
+        ("-E3", "PE", "PE"),
+    ] {
+        let von = pin(projekt, name, anschluss)?;
+        if let Some(s) = blatt.schienen.iter().find(|s| s.potenzial == potenzial) {
+            projekt.leitung_ziehen(b, &[von, Punkt::neu(von.x, s.y)])?;
+        }
+    }
+    // Von Anschluss zu Anschluss, mit einem waagerechten Stück dazwischen.
+    // `true` = Abzweig: beginnt an der Leitung, die schon da ist
+    for ((teil, anschluss), (ziel, ziel_pin), abzweig) in [
+        (("-UV1-F1", "2"), ("-S3", "L"), false),
+        (("-S3", "1"), ("-E2", "L"), false),
+        (("-UV1-F1", "2"), ("-X3", "L"), true),
+        (("-UV1-F2", "2"), ("-X4", "L"), false),
+        (("-UV1-F3", "2"), ("-E3", "L1"), false),
+        (("-UV1-F3", "4"), ("-E3", "L2"), false),
+        (("-UV1-F3", "6"), ("-E3", "L3"), false),
+    ] {
+        let (von, nach) = (
+            pin(projekt, teil, anschluss)?,
+            pin(projekt, ziel, ziel_pin)?,
+        );
+        let y = von.y + ecad_core::Laenge::mm(5);
+        let mut punkte = vec![von, Punkt::neu(von.x, y), Punkt::neu(nach.x, y), nach];
+        if abzweig {
+            punkte.remove(0);
+        }
+        if von.x == nach.x {
+            punkte = vec![von, nach];
+        }
+        projekt.leitung_ziehen(b, &punkte)?;
+    }
+    Ok(b)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::symbole::{PALETTE, installationssymbole};
+
+    #[test]
+    fn beispiel_ist_richtig_verdrahtet() {
+        let (mut p, _) = ecad_lib::beispiel::schalter_lampe();
+        crate::beispiel_blatt(&mut p).unwrap();
+        let b = beispiel_blatt(&mut p).unwrap();
+        assert!(p.pruefen().is_empty(), "{:?}", p.pruefen());
+        let netze = ecad_core::netzliste(&p, b).unwrap();
+        assert!(netze.offene_pins.is_empty(), "{}", netze.als_text());
+        let netz = |name: &str, pin: &str| netze.netz_von(name, pin).unwrap().name.clone();
+        for (name, pin, potenzial) in [
+            ("-UV1-F1", "1", "L1"),
+            ("-UV1-F2", "1", "L2"),
+            ("-UV1-F3", "5", "L3"),
+            ("-E2", "N", "N"),
+            ("-E2", "PE", "PE"),
+            ("-X3", "N", "N"),
+            ("-X4", "PE", "PE"),
+            ("-E3", "PE", "PE"),
+        ] {
+            assert_eq!(netz(name, pin), potenzial, "{name}:{pin}");
+        }
+        // Hinter F1: Steckdose direkt, Leuchte erst hinter dem Schalter
+        assert_eq!(netz("-X3", "L"), netz("-UV1-F1", "2"));
+        assert_eq!(netz("-S3", "L"), netz("-UV1-F1", "2"));
+        assert_eq!(netz("-E2", "L"), netz("-S3", "1"));
+        assert_ne!(netz("-E2", "L"), netz("-S3", "L"));
+        assert_ne!(netz("-X4", "L"), netz("-X3", "L"));
+    }
 
     #[test]
     fn leiste_enthaelt_alle_eigenen_symbole() {

@@ -200,7 +200,17 @@ pub fn pruefen_mit(projekt: &Projekt, netze: &[Netzliste]) -> Vec<HausBefund> {
         }
     }
 
-    // 3. Ausstattung der Räume (nur Hinweis)
+    // 3. Grundriss und Stromlaufplan: Was passt nicht zusammen, was fehlt?
+    for (blatt, warnung, text) in crate::verknuepfung::pruefen(projekt) {
+        let schwere = if warnung {
+            Schwere::Warnung
+        } else {
+            Schwere::Hinweis
+        };
+        neu(schwere, blatt, text);
+    }
+
+    // 4. Ausstattung der Räume (nur Hinweis)
     for r in raeume(projekt) {
         let Some((steck, licht)) = mindestausstattung(&r.raum.name, r.flaeche) else {
             continue;

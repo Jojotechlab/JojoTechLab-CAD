@@ -227,8 +227,10 @@ fn bauteil(
             S::Mitte,
         ));
     }
-    // Unter dem Kennzeichen: Stromkreis, Kontaktspiegel (Spule) oder Querverweis (Kontakt)
+    // Unter dem Kennzeichen, Zeile für Zeile: Stromkreis, Kontaktspiegel (Spule),
+    // Querverweis (Kontakt, Grundriss <-> Stromlaufplan)
     let unter = |zeile: usize| (x, y + 2.0 + 3.0 * zeile as f64);
+    let mut zeile = usize::from(teil.stromkreis.is_some());
     if let Some(k) = &teil.stromkreis {
         let p = unter(0);
         e.extend(text(
@@ -243,24 +245,18 @@ fn bauteil(
     if !verweise {
         return;
     }
-    match symbol.art {
-        SymbolArt::Spule => {
-            for (i, k) in geraete.kontaktspiegel(teil.id).iter().enumerate() {
-                let art = if k.art == SymbolArt::Oeffner {
-                    "Ö"
-                } else {
-                    "S"
-                };
-                let zeile = format!("{art}  {}  {}", k.pins, k.verweis);
-                e.extend(text(unter(i), &zeile, 2.2, TINTE, W::Links, S::Oben));
-            }
-        }
-        a if a.ist_kontakt() || a == SymbolArt::Unterbrechung => {
-            let v = geraete.querverweis(teil.id);
-            e.extend(text(unter(0), &v, 2.2, TINTE, W::Links, S::Oben));
-        }
-        _ => {}
+    for k in geraete.kontaktspiegel(teil.id) {
+        let art = if k.art == SymbolArt::Oeffner {
+            "Ö"
+        } else {
+            "S"
+        };
+        let inhalt = format!("{art}  {}  {}", k.pins, k.verweis);
+        e.extend(text(unter(zeile), &inhalt, 2.2, TINTE, W::Links, S::Oben));
+        zeile += 1;
     }
+    let v = geraete.querverweis(teil.id);
+    e.extend(text(unter(zeile), &v, 2.2, TINTE, W::Links, S::Oben));
 }
 
 /// Eine Grundform des Symbols (schon platziert) als Element.

@@ -117,3 +117,32 @@ fn taster_ohne_spule_fehlt_in_liste_und_csv() {
     assert!(csv.starts_with("\u{feff}Blatt;Ort;Art"));
     assert_eq!(csv.lines().count(), l.len() + 1);
 }
+
+#[test]
+fn grundriss_und_stromlaufplan_zeigen_aufeinander() {
+    let (mut p, [b1, b2]) = projekt();
+    modul_haus::symbole_hinzufuegen(&mut p);
+    let bei = |x, y| Lage::bei(Punkt::mm(x, y));
+    for (blatt, symbol) in [(b1, "steckdose"), (b2, "steckdose_3polig")] {
+        p.bauteil_setzen(blatt, symbol, "-X7", bei(250, 200))
+            .unwrap();
+    }
+    // Schalter: Kontakt ohne Spule, der Verweis zeigt in den Grundriss
+    for (blatt, symbol) in [(b1, "ausschalter"), (b2, "ausschalter_kontakt")] {
+        p.bauteil_setzen(blatt, symbol, "-S7", bei(150, 200))
+            .unwrap();
+    }
+    let l = uebersicht(&p);
+    for name in ["-X7", "-S7"] {
+        let oben = zeile(&l, VerweisArt::Grundriss, name, 1);
+        let unten = zeile(&l, VerweisArt::Stromlaufplan, name, 2);
+        assert_eq!((&oben.auto, &unten.auto), (&unten.ort, &oben.ort));
+        assert_eq!(oben.stand, Stand::Auto);
+    }
+    // Am Schütz bleibt es beim Verweis zur Spule
+    zeile(&l, VerweisArt::Kontakt, "-K1", 2);
+    // Von Hand geht auch hier, "zurücksetzen" räumt auf
+    p.blaetter[0].bauteile[2].verweis = Some("9.A1".into());
+    assert_eq!(zuruecksetzen(&mut p, false), 1);
+    assert_eq!(uebersicht(&p), l);
+}

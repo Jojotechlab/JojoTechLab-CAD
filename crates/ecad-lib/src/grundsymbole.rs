@@ -12,7 +12,7 @@
 
 use ecad_core::{Form, PinDef, Punkt, SymbolArt, SymbolDef};
 
-fn pin(nummer: &str, x: i64, y: i64) -> PinDef {
+pub(crate) fn pin(nummer: &str, x: i64, y: i64) -> PinDef {
     PinDef {
         nummer: nummer.into(),
         name: String::new(),
@@ -21,7 +21,7 @@ fn pin(nummer: &str, x: i64, y: i64) -> PinDef {
     }
 }
 
-fn symbol(
+pub(crate) fn symbol(
     name: &str,
     kennbuchstabe: &str,
     art: SymbolArt,
@@ -41,7 +41,7 @@ fn symbol(
 }
 
 /// Schließer-Kontakt bei x: Zuleitungen oben/unten, Kontaktzunge nach links.
-fn schliesser_bei(x: f64) -> Vec<Form> {
+pub(crate) fn schliesser_bei(x: f64) -> Vec<Form> {
     vec![
         Form::linie_mm(&[(x, -5.0), (x, -2.5)]),
         Form::linie_mm(&[(x, 5.0), (x, 2.5), (x - 2.5, -2.0)]),
@@ -62,7 +62,7 @@ pub fn grundsymbole() -> Vec<SymbolDef> {
     let zweipol = |a: &str, b: &str| vec![pin(a, 0, -5), pin(b, 0, 5)];
     // Diagonale eines Kreises mit Radius r (für das Kreuz der Lampe)
     let d = 2.5 * std::f64::consts::FRAC_1_SQRT_2;
-    vec![
+    let mut alle = vec![
         symbol(
             "schliesser",
             "S",
@@ -186,7 +186,9 @@ pub fn grundsymbole() -> Vec<SymbolDef> {
                 Form::linie_mm(&[(3.0, -1.0), (4.75, -1.75)]),
             ],
         ),
-    ]
+    ];
+    alle.extend(crate::leitungsschutz::ls_schalter());
+    alle
 }
 
 #[cfg(test)]
@@ -194,13 +196,13 @@ mod tests {
     use super::*;
 
     #[test]
-    fn zehn_symbole_mit_eindeutigen_namen() {
+    fn zwoelf_symbole_mit_eindeutigen_namen() {
         let s = grundsymbole();
-        assert_eq!(s.len(), 10);
+        assert_eq!(s.len(), 12);
         let mut namen: Vec<&str> = s.iter().map(|x| x.name.as_str()).collect();
         namen.sort();
         namen.dedup();
-        assert_eq!(namen.len(), 10);
+        assert_eq!(namen.len(), 12);
     }
 
     #[test]

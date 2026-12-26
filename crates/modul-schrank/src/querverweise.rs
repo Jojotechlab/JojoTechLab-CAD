@@ -3,17 +3,21 @@
 //! Querverweise werden automatisch berechnet und können von Hand
 //! überschrieben werden (Jojo, 2026-12-18). Diese Übersicht sammelt alle:
 //!
-//! | Art           | Automatisch                              |
-//! |---------------|------------------------------------------|
-//! | Kontakt       | wo ist die Spule (z. B. "2.C3")          |
-//! | Unterbrechung | wo geht es weiter (gleicher Name)        |
-//! | Schiene       | woher (links) / wohin (rechts)           |
+//! | Art           | Automatisch                                       |
+//! |---------------|---------------------------------------------------|
+//! | Kontakt       | wo ist die Spule (z. B. "2.C3")                   |
+//! | Unterbrechung | wo geht es weiter (gleicher Name)                 |
+//! | Schiene       | woher (links) / wohin (rechts)                    |
+//! | Grundriss     | wo steht das Gerät im Stromlaufplan (Modul Haus)  |
+//! | Stromlaufplan | wo steht das Gerät im Grundriss (Modul Haus)      |
 //!
 //! Stand: `Auto`, `Hand` (gleich wie Automatik oder ohne Automatik),
 //! `Abweichend` (Hand-Text ≠ Automatik → vielleicht veraltet), `Aus` ("-"),
 //! `Fehlt` (Unterbrechung ohne Partner).
 
-use ecad_core::{Geraete, Id, Projekt, Punkt, SymbolArt, schienen_verweise, seitenverweis};
+use ecad_core::{
+    Bauteil, Geraete, Id, Projekt, Punkt, SymbolArt, schienen_verweise, seitenverweis,
+};
 
 /// Was für ein Querverweis.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -24,6 +28,10 @@ pub enum VerweisArt {
     SchieneLinks,
     /// Potenzialschiene, rechtes Ende ("wohin")
     SchieneRechts,
+    /// Teil im Grundriss, das auch im Stromlaufplan steht
+    Grundriss,
+    /// Teil im Stromlaufplan, das auch im Grundriss steht
+    Stromlaufplan,
 }
 
 impl VerweisArt {
@@ -33,6 +41,8 @@ impl VerweisArt {
             VerweisArt::Unterbrechung => "Unterbrechung",
             VerweisArt::SchieneLinks => "Schiene links",
             VerweisArt::SchieneRechts => "Schiene rechts",
+            VerweisArt::Grundriss => "Grundriss",
+            VerweisArt::Stromlaufplan => "Stromlaufplan",
         }
     }
 }
@@ -100,24 +110,36 @@ fn ort(projekt: &Projekt, blatt_index: usize, p: Punkt) -> String {
         .unwrap_or_else(|| format!("{}.?", blatt_index + 1))
 }
 
+/// Welche Art von Verweis steht an diesem Teil?
+fn art_von(projekt: &Projekt, geraete: &Geraete, teil: &Bauteil) -> VerweisArt {
+    let symbol = projekt.symbole.get(&teil.symbol);
+    let art = symbol.map(|s| s.art).unwrap_or_default();
+    let mut teile = geraete.teile(&teil.kennzeichen).iter();
+    let hat_spule = teile.any(|(_, _, a)| *a == SymbolArt::Spule);
+    let verknuepft = !geraete.gegenstuecke(teil.id).is_empty();
+    match art {
+        SymbolArt::Unterbrechung => VerweisArt::Unterbrechung,
+        _ if projekt.ist_einpolig(teil) => VerweisArt::Grundriss,
+        a if a.ist_kontakt() && (hat_spule || !verknuepft) => VerweisArt::Kontakt,
+        _ => VerweisArt::Stromlaufplan,
+    }
+}
+
 /// Alle Querverweise des Projekts, Blatt für Blatt.
-/// Kontakte ohne Spule und ohne Hand-Eintrag (z. B. Taster) fehlen hier,
+/// Teile ohne Ziel und ohne Hand-Eintrag (z. B. Taster) fehlen hier,
 /// ebenso Schienen-Enden ohne Fortsetzung.
 pub fn uebersicht(projekt: &Projekt) -> Vec<Querverweis> {
     let geraete = Geraete::neu(projekt);
     let mut liste = Vec::new();
     for (i, blatt) in projekt.blaetter.iter().enumerate() {
         for teil in &blatt.bauteile {
-            let art = match projekt.symbole.get(&teil.symbol).map(|s| s.art) {
-                Some(SymbolArt::Unterbrechung) => VerweisArt::Unterbrechung,
-                Some(a) if a.ist_kontakt() => VerweisArt::Kontakt,
-                _ => continue,
-            };
             let auto = geraete.querverweis_auto(teil.id).unwrap_or_default();
             let hand = teil.verweis.clone().unwrap_or_default();
-            if art == VerweisArt::Kontakt && auto.is_empty() && hand.trim().is_empty() {
+            let leer = auto.is_empty() && hand.trim().is_empty();
+            if leer && !projekt.ist_unterbrechung(teil) {
                 continue;
             }
+            let art = art_von(projekt, &geraete, teil);
             liste.push(Querverweis {
                 art,
                 blatt: i + 1,
