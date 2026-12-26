@@ -161,8 +161,13 @@ impl ElektroCadApp {
                 (self.werkzeug, "")
             };
             ui.label(format!("Werkzeug: {werkzeug}"));
+            let gegenstueck = self.gegenstueck_wartet().map(|t| {
+                let geraet = ecad_core::geraet_von(&t.kennzeichen);
+                format!("Klicken = {geraet} hier einsetzen, Esc = aufhören")
+            });
             let tipp = match self.werkzeug {
                 _ if self.fb.an => fb_tipp,
+                "Symbol" if gegenstueck.is_some() => gegenstueck.as_deref().unwrap_or_default(),
                 "Auswahl" => {
                     "Klicken = markieren, ziehen = verschieben, R = drehen, Entf = löschen, F1 = Tasten"
                 }
@@ -225,6 +230,7 @@ impl eframe::App for ElektroCadApp {
         self.simulation_fenster(ctx);
         self.sps_fenster(ctx);
         self.etiketten_fenster(ctx);
+        self.verknuepfung_fenster(ctx);
         self.ausgabe_fenster(ctx);
         self.sicherung_frage(ctx);
         self.fb_dialog(ctx);

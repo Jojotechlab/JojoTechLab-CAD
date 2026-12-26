@@ -51,7 +51,7 @@ impl HausLeiste {
 }
 
 /// Menü "Fenster", in Gruppen: (Funktion, Text, Tipp).
-const FENSTER: [&[(Funktion, &str, &str)]; 4] = [
+const FENSTER: [&[(Funktion, &str, &str)]; 5] = [
     &[
         (
             Funktion::Bauteile,
@@ -84,6 +84,11 @@ const FENSTER: [&[(Funktion, &str, &str)]; 4] = [
             "Plan durchklicken: Taster drücken, Schütze ziehen an",
         ),
     ],
+    &[(
+        Funktion::Verknuepfung,
+        "Grundriss und Stromlaufplan …",
+        "Welches Gerät steht in beiden Plänen, was fehlt noch?",
+    )],
     &[
         (
             Funktion::Betriebsmittel,
@@ -359,6 +364,7 @@ impl ElektroCadApp {
         self.symbol_wahl = name.to_string();
         self.werkzeug = "Symbol";
         self.artikel_wahl = None;
+        self.gegenstueck_vergessen();
         self.leitung_punkte.clear();
     }
 

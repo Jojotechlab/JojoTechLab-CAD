@@ -155,6 +155,7 @@ impl super::ElektroCadApp {
         let text = match art {
             "stromkreise" => modul_haus::verteiler::als_csv(&self.projekt),
             "raeume" => modul_haus::raeume::als_csv(&self.projekt),
+            "verknuepfung" => modul_haus::verknuepfung::als_csv(&self.projekt),
             "leitungen" => modul_schrank::leitungen::als_csv(&self.projekt),
             "kabel" => modul_schrank::kabel::als_csv(&self.projekt),
             "aufbau" => modul_schrank::aufbau::als_csv(&self.projekt),

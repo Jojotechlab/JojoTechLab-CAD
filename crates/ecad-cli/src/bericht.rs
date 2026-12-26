@@ -76,7 +76,7 @@ pub fn gesamt(projekt: &Projekt) -> String {
         projekt.blaetter.len(),
         ecad_core::VERSION
     ));
-    let teile: [(&str, String); 9] = [
+    let mut teile = vec![
         ("Inhaltsverzeichnis", inhalt(projekt).0),
         ("Prüfung", pruefung_text(projekt)),
         ("Betriebsmittel", crate::schrank::betriebsmittel(projekt).0),
@@ -87,6 +87,11 @@ pub fn gesamt(projekt: &Projekt) -> String {
         ("Querverweise", crate::querverweise::bericht(projekt).0),
         ("Schrank-Aufbau", crate::aufbau::bericht(projekt).0),
     ];
+    // Nur mit Hausinstallation
+    if !modul_haus::verknuepfung::uebersicht(projekt).is_empty() {
+        let text = crate::haus::verknuepfung(projekt).0;
+        teile.push(("Grundriss und Stromlaufplan", text));
+    }
     for (i, (titel, inhalt)) in teile.iter().enumerate() {
         md.push_str(&format!("## {}. {titel}\n\n", i + 1));
         if inhalt.trim().is_empty() {
@@ -123,5 +128,8 @@ mod tests {
             assert!(md.contains(titel), "{titel} fehlt");
         }
         assert!(md.contains("Elektrofachkraft"));
+        assert!(!md.contains("## 10."), "ohne Hausinstallation");
+        modul_haus::beispiel_blatt(&mut p).unwrap();
+        assert!(gesamt(&p).contains("## 10. Grundriss und Stromlaufplan"));
     }
 }

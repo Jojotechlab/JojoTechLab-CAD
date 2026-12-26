@@ -60,7 +60,7 @@ fn uebersicht_zeigt_jeden_stand() {
     assert_eq!(zeile(&l, "-UV1").stand, Stand::NichtNoetig);
     assert_eq!(zeile(&l, "-X2").stand, Stand::NichtNoetig);
     let text = als_text(&p);
-    assert!(text.contains("1 verknüpft, 1 fehlen im Stromlaufplan, 1 fehlen im Grundriss"));
+    assert!(text.contains("1 verknüpft, 1 fehlt im Stromlaufplan, 1 fehlt im Grundriss"));
     assert_eq!(als_csv(&p).lines().count(), 6);
 }
 
@@ -166,7 +166,11 @@ fn freie_partner_passen_zur_bauart() {
     ] {
         p.bauteil_setzen(g, symbol, name, bei(x, 50)).unwrap();
     }
-    let partner = |p: &Projekt, id: Id| freie_partner(p, p.bauteil_nach_id(id).unwrap());
+    let partner = |p: &Projekt, id: Id| -> Vec<String> {
+        let liste = uebersicht(p);
+        let frei = freie_partner(p, &liste, p.bauteil_nach_id(id).unwrap());
+        frei.into_iter().map(String::from).collect()
+    };
     let x5 = p
         .bauteil_setzen(s, "steckdose_3polig", "-X5", bei(30, 50))
         .unwrap();
@@ -185,4 +189,36 @@ fn freie_partner_passen_zur_bauart() {
     // Unbekanntes Symbol: kein Vorschlag
     let k = p.bauteil_setzen(s, "spule", "-K1", bei(120, 50)).unwrap();
     assert!(partner(&p, k).is_empty());
+}
+
+#[test]
+fn blatt_fuer_das_gegenstueck() {
+    let (mut p, [g, s]) = plan();
+    let ziel = |p: &Projekt, id: Id, jetzt: Id| {
+        blatt_fuer(p, &uebersicht(p), p.bauteil_nach_id(id).unwrap(), jetzt)
+    };
+    let x1 = p
+        .bauteil_setzen(g, "steckdose", "-X1", bei(50, 50))
+        .unwrap();
+    p.stromkreis_zuordnen(x1, Some("F1")).unwrap();
+    // Noch kein Stromlaufplan. Ein leeres Blatt, das man gerade ansieht, geht
+    assert_eq!(ziel(&p, x1, g), None);
+    assert_eq!(ziel(&p, x1, s), Some(s));
+    // F1 steht auf Blatt 2, F2 auf Blatt 3: jedes Teil zu seinem Stromkreis
+    let s2 = p.blatt_anlegen("Stromlaufplan 2");
+    for (blatt, name, kreis) in [(s, "-E1", "F1"), (s2, "-E2", "F2")] {
+        let id = p
+            .bauteil_setzen(blatt, "leuchte_3polig", name, bei(50, 50))
+            .unwrap();
+        p.stromkreis_zuordnen(id, Some(kreis)).unwrap();
+    }
+    assert_eq!(ziel(&p, x1, g), Some(s));
+    p.stromkreis_zuordnen(x1, Some("F2")).unwrap();
+    assert_eq!(ziel(&p, x1, g), Some(s2));
+    p.stromkreis_zuordnen(x1, None).unwrap();
+    assert_eq!(ziel(&p, x1, g), Some(s2), "ohne Stromkreis: das letzte");
+    assert_eq!(ziel(&p, x1, s), Some(s), "gezeigtes Blatt passt schon");
+    // Zurück: der Grundriss hat Räume
+    let e1 = p.bauteil("-E1").unwrap().id;
+    assert_eq!(ziel(&p, e1, s), Some(g));
 }

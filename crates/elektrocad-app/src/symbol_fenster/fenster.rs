@@ -2,6 +2,9 @@
 
 use super::*;
 
+/// Eintrag bei "Art" für einpolige Symbole.
+const GRUNDRISS: &str = "Grundriss";
+
 /// Freier Name für eine Kopie: "motor" -> "motor_2".
 fn kopie_name(name: &str, belegt: impl Fn(&str) -> bool) -> String {
     let stamm = name.trim_end_matches(|c: char| c.is_ascii_digit());
@@ -77,8 +80,13 @@ impl crate::ElektroCadApp {
                         egui::TextEdit::singleline(&mut e.symbol.kennbuchstabe).desired_width(32.0),
                     );
                     ui.label("Art");
+                    let s = &mut e.symbol;
                     egui::ComboBox::from_id_salt("sym_art")
-                        .selected_text(art_name(e.symbol.art))
+                        .selected_text(if s.einpolig {
+                            GRUNDRISS
+                        } else {
+                            art_name(s.art)
+                        })
                         .show_ui(ui, |ui| {
                             for a in [
                                 SymbolArt::Allgemein,
@@ -88,7 +96,20 @@ impl crate::ElektroCadApp {
                                 SymbolArt::Klemme,
                                 SymbolArt::Unterbrechung,
                             ] {
-                                ui.selectable_value(&mut e.symbol.art, a, art_name(a));
+                                let aktiv = !s.einpolig && s.art == a;
+                                if ui.selectable_label(aktiv, art_name(a)).clicked() {
+                                    (s.art, s.einpolig) = (a, false);
+                                }
+                            }
+                            if ui
+                                .selectable_label(s.einpolig, GRUNDRISS)
+                                .on_hover_text(
+                                    "Hausinstallation: Ein Anschluss ist die ganze Leitung.\n\
+                                     Gleiches Kennzeichen im Stromlaufplan = gleiches Gerät",
+                                )
+                                .clicked()
+                            {
+                                (s.art, s.einpolig) = (SymbolArt::Allgemein, true);
                             }
                         });
                 });
@@ -299,6 +320,7 @@ impl crate::ElektroCadApp {
                     self.geaendert = true;
                     self.symbol_wahl = s.name.clone();
                     self.werkzeug = "Symbol";
+                    self.gegenstueck_vergessen();
                     self.sym.meldung = Some(m);
                 }
                 Err(f) => self.sym.meldung = Some(f.to_string()),

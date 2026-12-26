@@ -5,8 +5,6 @@
 //! - links: Projektbaum (Blätter, Bauteile)
 //! - Mitte: Zeichenfläche (Raster, Potenzialschienen, Bauteile, Leitungen)
 //! - unten: Meldungen (Netzliste) und Statuszeile
-//!
-//! Etappe 5: Anzeigen, Zoomen, Verschieben. Zeichnen kommt in Etappe 6.
 
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")] // kein Konsolenfenster unter Windows
 
@@ -78,6 +76,7 @@ mod symbol_fenster;
 mod tabelle;
 mod text_werkzeug;
 mod vergleich_fenster;
+mod verknuepfung_fenster;
 mod vorschau;
 mod werkzeugleiste;
 mod zeichenflaeche;

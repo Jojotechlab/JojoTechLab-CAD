@@ -16,7 +16,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use ecad_core::stueckliste::{csv, natuerlich};
 use ecad_core::{Bauteil, Fehler, Geraete, Id, Lage, Projekt, geraet_von};
 
-use crate::stromlaufplan::{STROMLAUFPLAN, einpolig, mehrpolig, stromlaufplan_symbole};
+use crate::stromlaufplan::{STROMLAUFPLAN, einpolig, mehrpolig, nur_haus};
 use crate::symbole::PALETTE;
 
 /// Wo ein Teil steht.
@@ -105,17 +105,11 @@ pub fn uebersicht(projekt: &Projekt) -> Vec<Geraet> {
         let name = geraet_von(&t.kennzeichen);
         nach_name.entry(name).or_default()[0].push((i, t));
     }
-    let eigene: Vec<String> = stromlaufplan_symbole()
-        .into_iter()
-        .map(|s| s.name)
-        .collect();
     let mehrpolige =
         || teile().filter(|(_, t)| !projekt.ist_einpolig(t) && !projekt.ist_unterbrechung(t));
     // Blätter mit Haus-Symbolen oder mit Geräten aus dem Grundriss
     let haus_blaetter: BTreeSet<usize> = mehrpolige()
-        .filter(|(_, t)| {
-            eigene.contains(&t.symbol) || nach_name.contains_key(geraet_von(&t.kennzeichen))
-        })
+        .filter(|(_, t)| nur_haus(&t.symbol) || nach_name.contains_key(geraet_von(&t.kennzeichen)))
         .map(|(i, _)| i)
         .collect();
     for (i, t) in mehrpolige() {
@@ -125,6 +119,10 @@ pub fn uebersicht(projekt: &Projekt) -> Vec<Geraet> {
         if nach_name.contains_key(name) || (haus && t.symbol != "klemme") {
             nach_name.entry(name).or_default()[1].push((i, t));
         }
+    }
+    // Plan ohne Haus: hier ist schon Schluss, das macht große Schrankpläne nicht langsam
+    if nach_name.is_empty() {
+        return Vec::new();
     }
     let geraete = Geraete::neu(projekt);
     let mut liste: Vec<Geraet> = nach_name
@@ -211,13 +209,13 @@ fn geraet(
 }
 
 /// Geräte aus dem anderen Plan, die noch allein sind und zu `teil` passen.
-/// Für "verknüpfen mit …": Danach heißt `teil` genauso.
-pub fn freie_partner(projekt: &Projekt, teil: &Bauteil) -> Vec<String> {
+/// Für "verknüpfen mit …": Danach heißt `teil` genauso. `liste` = `uebersicht`.
+pub fn freie_partner<'a>(projekt: &Projekt, liste: &'a [Geraet], teil: &Bauteil) -> Vec<&'a str> {
     let Some(art) = bauart(&teil.symbol) else {
         return Vec::new();
     };
     let im_grundriss = projekt.ist_einpolig(teil);
-    let passt = |g: &Geraet| {
+    let passt = |g: &&Geraet| {
         let (allein, gegenueber) = if im_grundriss {
             (g.grundriss.is_empty(), g.stromlaufplan.first())
         } else {
@@ -226,8 +224,49 @@ pub fn freie_partner(projekt: &Projekt, teil: &Bauteil) -> Vec<String> {
         let dort = gegenueber.and_then(|p| projekt.bauteil_nach_id(p.teil));
         allein && dort.is_some_and(|t| bauart(&t.symbol) == Some(art))
     };
-    let alle = uebersicht(projekt).into_iter();
-    alle.filter(passt).map(|g| g.kennzeichen).collect()
+    let alle = liste.iter().filter(passt);
+    alle.map(|g| g.kennzeichen.as_str()).collect()
+}
+
+/// Auf welches Blatt gehört das Gegenstück von `teil`? Das gezeigte (`jetzt`) bleibt,
+/// wenn es zum anderen Plan gehört oder noch leer ist. Sonst eins mit dem gleichen
+/// Stromkreis, sonst das letzte. `None` = der andere Plan fehlt noch.
+pub fn blatt_fuer(projekt: &Projekt, liste: &[Geraet], teil: &Bauteil, jetzt: Id) -> Option<Id> {
+    let zum_stromlaufplan = projekt.ist_einpolig(teil);
+    // (Blattnummer, Blatt), dazu die mit dem gleichen Stromkreis
+    let (mut alle, mut gleiche) = (BTreeMap::new(), BTreeMap::new());
+    for g in liste {
+        let plaetze = if zum_stromlaufplan {
+            &g.stromlaufplan
+        } else {
+            &g.grundriss
+        };
+        let gleich = teil.stromkreis.as_deref() == Some(g.stromkreis.as_str());
+        for p in plaetze {
+            let nummer = projekt.blatt_nummer(p.blatt);
+            alle.insert(nummer, p.blatt);
+            if gleich {
+                gleiche.insert(nummer, p.blatt);
+            }
+        }
+    }
+    for (i, b) in projekt.blaetter.iter().enumerate() {
+        let leer = b.id == jetzt && b.bauteile.is_empty() && b.leitungen.is_empty();
+        let passt = if zum_stromlaufplan {
+            leer && b.raeume.is_empty()
+        } else {
+            // Räume gibt es nur im Grundriss, Schienen nur im Stromlaufplan
+            !b.raeume.is_empty() || (leer && b.schienen.is_empty())
+        };
+        if passt {
+            alle.insert(Some(i + 1), b.id);
+        }
+    }
+    if alle.values().any(|b| *b == jetzt) {
+        return Some(jetzt);
+    }
+    let letztes = |blaetter: &BTreeMap<_, Id>| blaetter.values().next_back().copied();
+    letztes(&gleiche).or(letztes(&alle))
 }
 
 /// Das Gerät von `teil` in den anderen Plan setzen: gleiches Kennzeichen, gleicher
@@ -248,7 +287,7 @@ pub fn einsetzen(projekt: &mut Projekt, teil: Id, blatt: Id, lage: Lage) -> Resu
 }
 
 /// Fehlt das Symbol im Projekt (alte Datei), die eingebauten dazuholen.
-pub(crate) fn symbol_holen(projekt: &mut Projekt, name: &str) {
+pub fn symbol_holen(projekt: &mut Projekt, name: &str) {
     if !projekt.symbole.contains_key(name) {
         crate::symbole_hinzufuegen(projekt);
         let mut grund = ecad_lib::grundsymbole().into_iter();
@@ -295,6 +334,21 @@ pub fn orte(plaetze: &[Platz]) -> String {
     let mut orte: Vec<&str> = plaetze.iter().map(|p| p.ort.as_str()).collect();
     orte.dedup();
     orte.join(", ")
+}
+
+/// Z. B. "5 verknüpft, 1 fehlt im Stromlaufplan, 0 fehlen im Grundriss".
+pub fn zusammenfassung(liste: &[Geraet]) -> String {
+    let anzahl = |s: Stand| liste.iter().filter(|g| g.stand == s).count();
+    let fehlt = |s: Stand, plan: &str| match anzahl(s) {
+        1 => format!("1 fehlt im {plan}"),
+        n => format!("{n} fehlen im {plan}"),
+    };
+    format!(
+        "{} verknüpft, {}, {}",
+        anzahl(Stand::Verknuepft),
+        fehlt(Stand::FehltImStromlaufplan, "Stromlaufplan"),
+        fehlt(Stand::FehltImGrundriss, "Grundriss")
+    )
 }
 
 fn zellen(g: &Geraet) -> [String; 8] {
@@ -347,13 +401,7 @@ pub fn als_text(projekt: &Projekt) -> String {
     kopf[7].clear();
     let mut t = zeile(&kopf);
     liste.iter().for_each(|g| t.push_str(&zeile(&zellen(g))));
-    let anzahl = |s: Stand| liste.iter().filter(|g| g.stand == s).count();
-    t.push_str(&format!(
-        "\n{} verknüpft, {} fehlen im Stromlaufplan, {} fehlen im Grundriss\n",
-        anzahl(Stand::Verknuepft),
-        anzahl(Stand::FehltImStromlaufplan),
-        anzahl(Stand::FehltImGrundriss)
-    ));
+    t.push_str(&format!("\n{}\n", zusammenfassung(&liste)));
     t
 }
 

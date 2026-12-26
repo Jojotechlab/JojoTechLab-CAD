@@ -186,7 +186,8 @@ impl ElektroCadApp {
                                     self.projekt
                                         .symbole
                                         .get(name)
-                                        .or_else(|| self.meine.liste.get(name)),
+                                        .or_else(|| self.meine.liste.get(name))
+                                        .or_else(|| vorschau::eingebaut(name)),
                                     34.0,
                                 )
                                 .on_hover_text(anzeige);

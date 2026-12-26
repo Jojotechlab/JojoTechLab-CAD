@@ -43,7 +43,10 @@ Schaltpläne und Platinen in einem Programm. Offline, ohne Konto, in Rust geschr
 
 ### Haus
 
-- Symbole für Installation und Basteln
+- Symbole für Grundriss, Stromlaufplan und Basteln
+- Grundriss und Stromlaufplan verknüpft: gleiches Kennzeichen = gleiches Gerät
+  - Querverweise auf beiden Blättern, umbenennen geht in beide Pläne mit
+  - Liste: Was fehlt noch? Alles Fehlende auf Knopfdruck einsetzen
 - Räume mit Fläche in m²
 - Stromkreise und Verteilerplan
 - Sicherungsplan und Prüfprotokoll mit Messwerten als PDF
@@ -125,7 +128,7 @@ Bei Ubuntu und Debian hilft: `sudo apt install libxkbcommon-x11-0`
 | Stufe | Zeigt |
 |---|---|
 | Einsteiger | das Wichtigste: Symbole, Leitungen, Räume, Platine, PDF |
-| Fortgeschritten | dazu Stromkreise, Bauteile, Kataloge, Stückliste, Symbol-Editor, Bausteine, Simulation, Betriebsmittel, Leitungen, Klemmenleisten |
+| Fortgeschritten | dazu Stromkreise, Grundriss und Stromlaufplan verknüpfen, Bauteile, Kataloge, Stückliste, Symbol-Editor, Bausteine, Simulation, Betriebsmittel, Leitungen, Klemmenleisten |
 | Profi | alles, auch Klemmenplan, Kabel, Querverweise, Schrank-Aufbau, SPS E/A-Liste, Etiketten, Pläne vergleichen, Prüfen & Berichte, KiCad-Import |
 
 Eine Stufe blendet nur Werkzeuge aus. Plan und Warnungen bleiben immer sichtbar.

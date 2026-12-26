@@ -60,7 +60,10 @@ impl ElektroCadApp {
                 }
             }
             "Symbol" => {
-                if antwort.clicked_by(links) {
+                let gegenstueck = self.gegenstueck_wartet().map(|t| t.id);
+                if let (true, Some(teil)) = (antwort.clicked_by(links), gegenstueck) {
+                    self.gegenstueck_klick(teil, p);
+                } else if antwort.clicked_by(links) {
                     let kb = self
                         .projekt
                         .symbole
@@ -218,6 +221,7 @@ impl ElektroCadApp {
     pub(crate) fn auswahl_geaendert(&mut self) {
         self.bearbeiten_meldung = None;
         self.verschiebung = None;
+        self.mehr.verknuepfung.nur_hier = false;
         self.kennzeichen_text = match self.auswahl {
             Some(Treffer::Bauteil(id)) => self
                 .projekt
@@ -242,6 +246,8 @@ impl ElektroCadApp {
                     vorschau::symbol_vorschau(ui, self.projekt.symbole.get(&t.symbol), 56.0);
                     ui.heading("Bauteil");
                 });
+                let haus_teil = modul_haus::verteiler::teilart(&t.symbol).is_some()
+                    || modul_haus::stromlaufplan::nur_haus(&t.symbol);
                 egui::Grid::new("bauteil").num_columns(2).show(ui, |ui| {
                     ui.label("Kennzeichen");
                     ui.horizontal(|ui| {
@@ -256,11 +262,12 @@ impl ElektroCadApp {
                         }
                     });
                     ui.end_row();
+                    self.mitgehen_zeile(ui, &t);
+                    self.verknuepfung_zeile(ui, id);
                     ui.label("Symbol");
                     ui.label(&t.symbol);
                     ui.end_row();
                     self.anschluss_felder(ui, id);
-                    let haus_teil = modul_haus::verteiler::teilart(&t.symbol).is_some();
                     if haus_teil || t.stromkreis.is_some() {
                         ui.label("Stromkreis");
                         let jetzt = t.stromkreis.clone().unwrap_or_else(|| "–".into());
@@ -343,7 +350,11 @@ impl ElektroCadApp {
                 {
                     self.symbol_bearbeiten(&t.symbol);
                 }
-                ui.weak("Tipp: Kontakt zum Schütz -K1 machen = Kennzeichen -K1 eintragen.");
+                ui.weak(if haus_teil {
+                    "Tipp: Gleiches Kennzeichen in Grundriss und Stromlaufplan = gleiches Gerät."
+                } else {
+                    "Tipp: Kontakt zum Schütz -K1 machen = Kennzeichen -K1 eintragen."
+                });
             }
             Some(Treffer::Leitung(id)) => {
                 ui.heading("Leitung");

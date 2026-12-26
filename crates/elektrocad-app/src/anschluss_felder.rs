@@ -86,12 +86,23 @@ impl ElektroCadApp {
     pub(crate) fn kennzeichen_uebernehmen(&mut self, id: Id) {
         let vorher = self.projekt.clone();
         let text = self.kennzeichen_text.clone();
-        match self.projekt.kennzeichen_aendern_mit_nummern(id, &text) {
-            Ok(nummern) => {
+        // Haus: Das Gegenstück im anderen Plan heißt danach auch so
+        let neu = if self.mehr.verknuepfung.nur_hier {
+            let p = &mut self.projekt;
+            p.kennzeichen_aendern_mit_nummern(id, &text)
+                .map(|nummern| ecad_core::Umbenannt {
+                    nummern,
+                    mitgegangen: 0,
+                })
+        } else {
+            self.projekt.kennzeichen_aendern_verknuepft(id, &text)
+        };
+        match neu {
+            Ok(neu) => {
                 self.verlauf.merken(&vorher);
                 self.geaendert = true;
                 self.anschluss_texte_fuellen();
-                self.bearbeiten_meldung = nummern.map(|n| {
+                self.bearbeiten_meldung = neu.nummern.map(|n| {
                     format!("Nummern waren belegt. Der Kontakt hat jetzt {n}. Bitte mit dem echten Gerät vergleichen.")
                 });
             }

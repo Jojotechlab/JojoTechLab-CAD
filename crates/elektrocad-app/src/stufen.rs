@@ -30,7 +30,7 @@ impl Modul {
     pub(crate) fn werkzeuge(self) -> &'static [&'static str] {
         match self {
             // Installations-Symbole kommen als Bilder-Leiste dazu (siehe modul_haus::PALETTE)
-            Modul::Haus => &["Raum", "Stromkreis"],
+            Modul::Haus => &["Raum", "Stromkreis", "Verknüpfung"],
             Modul::Schaltschrank => &["Schütz", "Klemme", "Kabel", "Querverweis"],
             Modul::Platine => &["Footprint", "Übernahme", "Leiterbahn", "Via", "DRC"],
         }
@@ -81,12 +81,14 @@ pub(crate) enum Funktion {
     Simulation,
     Sps,
     Etiketten,
+    /// Grundriss und Stromlaufplan: gleiches Gerät in beiden Plänen
+    Verknuepfung,
     /// Bereich "Klemmenleisten" in der linken Leiste
     Klemmenleisten,
 }
 
 impl Funktion {
-    pub(crate) const ALLE: [Funktion; 21] = [
+    pub(crate) const ALLE: [Funktion; 22] = [
         Funktion::Bauteile,
         Funktion::Kataloge,
         Funktion::SymbolEditor,
@@ -107,6 +109,7 @@ impl Funktion {
         Funktion::Simulation,
         Funktion::Sps,
         Funktion::Etiketten,
+        Funktion::Verknuepfung,
         Funktion::Klemmenleisten,
     ];
 
@@ -117,7 +120,9 @@ impl Funktion {
             // Ohne diese beiden wäre das Modul Platine leer
             Footprints | Platine => Stufe::Einsteiger,
             Bauteile | Kataloge | SymbolEditor | Stueckliste | Stromkreise | Betriebsmittel
-            | Leitungen | Klemmenleisten | Bausteine | Simulation => Stufe::Fortgeschritten,
+            | Leitungen | Klemmenleisten | Bausteine | Simulation | Verknuepfung => {
+                Stufe::Fortgeschritten
+            }
             Klemmenplan | Kabel | Querverweise | Aufbau | Pruefen | KicadImport | Vergleich
             | Sps | Etiketten => Stufe::Profi,
         }
@@ -129,7 +134,7 @@ impl Funktion {
         match self {
             Bauteile | Kataloge | SymbolEditor | Stueckliste | Pruefen | KicadImport
             | Vergleich | Bausteine | Simulation => None,
-            Stromkreise => Some(Modul::Haus),
+            Stromkreise | Verknuepfung => Some(Modul::Haus),
             Betriebsmittel | Klemmenplan | Kabel | Leitungen | Querverweise | Aufbau
             | Klemmenleisten | Sps | Etiketten => Some(Modul::Schaltschrank),
             Footprints | Platine => Some(Modul::Platine),
@@ -140,6 +145,7 @@ impl Funktion {
     pub(crate) fn von_werkzeug(name: &str) -> Option<Funktion> {
         match name {
             "Stromkreis" => Some(Funktion::Stromkreise),
+            "Verknüpfung" => Some(Funktion::Verknuepfung),
             "Kabel" => Some(Funktion::Kabel),
             "Querverweis" => Some(Funktion::Querverweise),
             "Footprint" => Some(Funktion::Footprints),
@@ -183,6 +189,7 @@ impl ElektroCadApp {
             Funktion::Simulation => &mut self.mehr.simulation.offen,
             Funktion::Sps => &mut self.mehr.sps.offen,
             Funktion::Etiketten => &mut self.mehr.etiketten.offen,
+            Funktion::Verknuepfung => &mut self.mehr.verknuepfung.offen,
             Funktion::Klemmenleisten => return None,
         })
     }

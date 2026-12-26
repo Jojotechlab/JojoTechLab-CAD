@@ -409,24 +409,19 @@ impl ElektroCadApp {
             }
             // Unter dem Kennzeichen, Zeile für Zeile: Stromkreis, Kontaktspiegel
             // (Spule), Querverweis (Kontakt, Grundriss <-> Stromlaufplan)
-            let mut zeile = i64::from(teil.stromkreis.is_some());
-            let unter = |zeile: i64| {
-                Punkt::neu(
-                    rechts,
-                    pos.y + Laenge::mm_f(2.0) + Laenge(Laenge::mm(3).0 * zeile),
-                )
-            };
+            let mut zeile = Punkt::neu(rechts, pos.y + Laenge::mm_f(2.0));
             // Stromkreis (Hausinstallation) klein in Blau unter dem Kennzeichen
             if let Some(k) = &teil.stromkreis {
                 self.text(
                     &maler,
                     mitte,
-                    unter(0) + Punkt::neu(Laenge(0), Laenge::mm_f(0.75)),
+                    zeile + Punkt::neu(Laenge(0), Laenge::mm_f(0.75)),
                     Align2::LEFT_CENTER,
                     k,
                     2.0,
                     self.auf_papier(Color32::from_rgb(30, 90, 200)),
                 );
+                zeile.y = zeile.y + Laenge::mm_f(2.25);
             }
             if verborgen.querverweise {
                 continue;
@@ -441,25 +436,17 @@ impl ElektroCadApp {
                     self.text(
                         &maler,
                         mitte,
-                        unter(zeile),
+                        zeile,
                         Align2::LEFT_TOP,
                         &format!("{art}  {}  {}", k.pins, k.verweis),
                         2.2,
                         text_farbe,
                     );
-                    zeile += 1;
+                    zeile.y = zeile.y + Laenge::mm(3);
                 }
             }
             if let Some(v) = self.querverweise.get(&teil.id) {
-                self.text(
-                    &maler,
-                    mitte,
-                    unter(zeile),
-                    Align2::LEFT_TOP,
-                    v,
-                    2.2,
-                    text_farbe,
-                );
+                self.text(&maler, mitte, zeile, Align2::LEFT_TOP, v, 2.2, text_farbe);
             }
         }
 

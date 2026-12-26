@@ -5,12 +5,12 @@ use std::path::Path;
 
 use ecad_core::Projekt;
 
-fn laden(pfad: &Path) -> Result<Projekt, String> {
+pub(crate) fn laden(pfad: &Path) -> Result<Projekt, String> {
     ecad_format::laden(pfad).map_err(|e| format!("{}: {e}", pfad.display()))
 }
 
 /// Speichern, aber nicht bei `--probe`.
-fn speichern(projekt: &Projekt, pfad: &Path, probe: bool) -> Result<(), String> {
+pub(crate) fn speichern(projekt: &Projekt, pfad: &Path, probe: bool) -> Result<(), String> {
     if probe {
         return Ok(());
     }

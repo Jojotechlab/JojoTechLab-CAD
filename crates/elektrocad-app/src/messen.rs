@@ -184,6 +184,57 @@ fn messen_fenster() {
     }
 }
 
+/// Grundriss mit 40 Geräten je Blatt, noch ohne Stromlaufplan.
+fn grosses_haus(blaetter: i64) -> Projekt {
+    let mut p = datei::leeres_projekt();
+    p.blaetter.clear();
+    for b in 0..blaetter {
+        let blatt = p.blatt_anlegen(format!("Grundriss {}", b + 1));
+        let kreis = format!("F{}", b + 1);
+        p.stromkreis_anlegen(ecad_core::Stromkreis::neu(&kreis, ""))
+            .expect("Stromkreis");
+        for i in 0..40 {
+            let (symbol, kb) =
+                [("steckdose", "X"), ("leuchte", "E"), ("ausschalter", "S")][(i % 3) as usize];
+            let lage = ecad_core::Lage::bei(Punkt::mm(30 + 15 * (i % 10), 40 + 25 * (i / 10)));
+            let name = format!("-{kb}{}", b * 40 + i + 1);
+            let id = p.bauteil_setzen(blatt, symbol, name, lage).expect("Teil");
+            p.stromkreis_zuordnen(id, Some(&kreis)).expect("Kreis");
+        }
+    }
+    p
+}
+
+#[test]
+#[ignore = "nur zum Messen"]
+fn messen_haus() {
+    let mut app = ElektroCadApp::neu();
+    app.projekt = grosses_haus(25);
+    app.modul = Modul::Haus;
+    mittel("1000 Geräte einsetzen", 1, || {
+        modul_haus::entwurf::fehlende_einsetzen(&mut app.projekt).expect("Entwurf");
+    });
+    app.blatt = app.projekt.blaetter[12].id;
+    let id = app.projekt.blaetter[12].bauteile[5].id;
+    app.neu_berechnen();
+    app.auswahl = Some(Treffer::Bauteil(id));
+    app.auswahl_geaendert();
+    let ctx = egui::Context::default();
+    for offen in [false, true] {
+        println!("Fenster „Grundriss und Stromlaufplan“ offen: {offen}");
+        app.mehr.verknuepfung.offen = offen;
+        bild(&mut app, &ctx);
+        bild(&mut app, &ctx);
+        mittel("Bild, nichts geändert", 10, || bild(&mut app, &ctx));
+        let mut x = 20;
+        mittel("Bild beim Ziehen eines Geräts", 10, || {
+            x += 5;
+            app.bauteil_schieben(id, Punkt::mm(x, 145));
+            bild(&mut app, &ctx);
+        });
+    }
+}
+
 #[test]
 #[ignore = "nur zum Messen"]
 fn messen_ausgabe() {

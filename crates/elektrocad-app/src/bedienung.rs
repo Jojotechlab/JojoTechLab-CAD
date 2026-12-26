@@ -228,9 +228,10 @@ impl ElektroCadApp {
                         ui.close();
                     }
                 }
-                Some(t @ Treffer::Bauteil(_)) => {
+                Some(t @ Treffer::Bauteil(id)) => {
                     self.bauteil_info(ui, t);
                     ui.separator();
+                    self.gegenstueck_menue(ui, id);
                     if ui.button("Bauteil auswählen").clicked() {
                         self.auswahl_setzen(t);
                         ui.close();
@@ -296,33 +297,6 @@ impl ElektroCadApp {
                 ui.close();
             }
         });
-    }
-
-    /// Rechtsklick-Menü, oben: was ist das für ein Bauteil?
-    fn bauteil_info(&self, ui: &mut egui::Ui, t: Treffer) {
-        let Treffer::Bauteil(id) = t else { return };
-        let Some(b) = self.projekt.bauteil_nach_id(id) else {
-            return;
-        };
-        ui.strong(&b.kennzeichen);
-        ui.weak(format!("Symbol: {}", b.symbol));
-        match &b.artikel {
-            Some(a) => {
-                let teile = [&a.hersteller, &a.bezeichnung, &a.artikelnummer];
-                let teile: Vec<&str> = teile.iter().map(|t| t.as_str()).collect();
-                let text = teile.join(" ");
-                ui.weak(format!("Artikel: {}", text.trim()));
-            }
-            None => drop(ui.weak("Artikel: –")),
-        }
-        let nr = self.projekt.blatt_nummer(self.blatt).unwrap_or(1);
-        let feld = self
-            .projekt
-            .format_von(self.blatt)
-            .feld_bei(b.lage.position);
-        if let Some(f) = feld {
-            ui.weak(format!("Ort: {}", seitenverweis(nr, f)));
-        }
     }
 
     /// Vorhandenes Symbol im Symbol-Editor öffnen (zum Bearbeiten).

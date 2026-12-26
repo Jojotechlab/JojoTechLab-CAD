@@ -58,6 +58,33 @@ fn adresse(p: &Path) -> String {
 }
 
 impl ElektroCadApp {
+    /// Rechtsklick-Menü, oben: was ist das für ein Bauteil?
+    pub(crate) fn bauteil_info(&self, ui: &mut egui::Ui, t: Treffer) {
+        let Treffer::Bauteil(id) = t else { return };
+        let Some(b) = self.projekt.bauteil_nach_id(id) else {
+            return;
+        };
+        ui.strong(&b.kennzeichen);
+        ui.weak(format!("Symbol: {}", b.symbol));
+        match &b.artikel {
+            Some(a) => {
+                let teile = [&a.hersteller, &a.bezeichnung, &a.artikelnummer];
+                let teile: Vec<&str> = teile.iter().map(|t| t.as_str()).collect();
+                let text = teile.join(" ");
+                ui.weak(format!("Artikel: {}", text.trim()));
+            }
+            None => drop(ui.weak("Artikel: –")),
+        }
+        let nr = self.projekt.blatt_nummer(self.blatt).unwrap_or(1);
+        let feld = self
+            .projekt
+            .format_von(self.blatt)
+            .feld_bei(b.lage.position);
+        if let Some(f) = feld {
+            ui.weak(format!("Ort: {}", seitenverweis(nr, f)));
+        }
+    }
+
     pub(crate) fn bauteil_zusatz(&mut self, ui: &mut egui::Ui, id: Id) {
         let Some(t) = self.projekt.bauteil_nach_id(id).cloned() else {
             return;
@@ -119,6 +146,9 @@ impl ElektroCadApp {
     /// Gleiches Gerät an anderer Stelle (Spule, Kontakte …): Klick springt hin.
     fn andere_teile(&mut self, ui: &mut egui::Ui, id: Id, kennzeichen: &str) {
         let mut ziel = None;
+        let haus = Modul::Haus.an(&self.programm.module);
+        let teil = self.projekt.bauteil_nach_id(id);
+        let einpolig = teil.is_some_and(|t| self.projekt.ist_einpolig(t));
         let teile: Vec<_> = self
             .projekt
             .blaetter
@@ -126,6 +156,8 @@ impl ElektroCadApp {
             .enumerate()
             .flat_map(|(i, b)| b.bauteile.iter().map(move |t| (i + 1, b.id, t)))
             .filter(|(_, _, t)| t.id != id && t.kennzeichen == kennzeichen)
+            // Grundriss <-> Stromlaufplan hat oben eine eigene Zeile
+            .filter(|(_, _, t)| !haus || self.projekt.ist_einpolig(t) == einpolig)
             .collect();
         if teile.is_empty() {
             return;

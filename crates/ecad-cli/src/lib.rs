@@ -9,6 +9,7 @@ pub mod bericht;
 pub mod berichte;
 pub mod db;
 pub mod gerber;
+pub mod haus;
 pub mod katalog;
 pub mod pdf;
 pub mod pruefen;
@@ -68,6 +69,8 @@ LESEN UND PRÜFEN
   ecad querverweise <plan.json>  Alle Querverweise: automatisch, von Hand, weicht ab
   ecad stromkreise <plan.json>   Verteilerplan (Hausinstallation)
   ecad raeume    <plan.json>     Räume mit Fläche und Steckdosen/Leuchten
+  ecad verknuepfung <plan.json>  Haus: Welches Gerät steht im Grundriss und im
+                                 Stromlaufplan (gleiches Kennzeichen), was fehlt?
   ecad stueckliste <plan.json>   Stückliste aller Module (Haus, Schaltschrank …)
   ecad betriebsmittel <plan.json> Geräte mit Kennzeichen (BMK) und Aufgabe
   ecad kennbuchstaben            Kennbuchstaben nach IEC 81346-2
@@ -80,7 +83,7 @@ LESEN UND PRÜFEN
 CSV (für Excel/LibreOffice, Trennzeichen ;)
   ecad csv <plan.json> <liste> [ziel.csv]
       liste = stueckliste | stromkreise | raeume | klemmen | kabel | leitungen
-              | querverweise | aufbau
+              | querverweise | aufbau | verknuepfung
       Ohne Ziel wird die CSV hier ausgegeben.
 
 ÄNDERN (mit --probe wird nur gezeigt, was sich ändern würde)
@@ -103,6 +106,8 @@ CSV (für Excel/LibreOffice, Trennzeichen ;)
   ecad kabel-loeschen <plan.json> <kabel>   Kabel entfernen
   ecad leitungen-beschriften <plan.json>    Leitungen ohne Nummer/Farbe beschriften
                                             (Nummer = Potenzial oder Blatt.n)
+  ecad stromlaufplan-auto <plan.json>       Haus: Was nur im Grundriss steht, auf ein
+                                            neues Blatt setzen (noch ohne Leitungen)
   ecad aufbau-auto <plan.json> [breite höhe]
                                             Schrank-Geräte auf die Hutschienen setzen
                                             (ohne Platte: neue, Standard 600 × 800 mm)
@@ -317,6 +322,10 @@ fn ausfuehren_innen(w: &[&str], json: bool, probe: bool) -> Result<Ausgabe, Stri
             };
             aufbau::automatisch(&pfad(1)?, masse, probe).map(Ausgabe::ok)
         }
+        "stromlaufplan-auto" => {
+            anzahl(2)?;
+            haus::stromlaufplan_auto(&pfad(1)?, probe).map(Ausgabe::ok)
+        }
         "querverweise-zuruecksetzen" => {
             if !(2..=3).contains(&w.len()) || w.get(2).is_some_and(|a| *a != "alle") {
                 return Err("querverweise-zuruecksetzen: <plan.json> [alle]".into());
@@ -345,7 +354,7 @@ fn ausfuehren_innen(w: &[&str], json: bool, probe: bool) -> Result<Ausgabe, Stri
         }
         "info" | "netze" | "klemmen" | "kontakte" | "stromkreise" | "raeume" | "stueckliste"
         | "betriebsmittel" | "klemmenplan" | "kabelplan" | "verdrahtung" | "querverweise"
-        | "aufbau" | "inhalt" => {
+        | "aufbau" | "inhalt" | "verknuepfung" => {
             anzahl(2)?;
             let projekt = laden(&pfad(1)?)?;
             Ok(match befehl {
@@ -354,6 +363,7 @@ fn ausfuehren_innen(w: &[&str], json: bool, probe: bool) -> Result<Ausgabe, Stri
                 "klemmen" => bericht(json, berichte::klemmen(&projekt)),
                 "kontakte" => bericht(json, berichte::kontakte(&projekt)),
                 "raeume" => bericht(json, berichte::raeume(&projekt)),
+                "verknuepfung" => bericht(json, haus::verknuepfung(&projekt)),
                 "stueckliste" => bericht(json, berichte::stueckliste(&projekt)),
                 "betriebsmittel" => bericht(json, schrank::betriebsmittel(&projekt)),
                 "klemmenplan" => bericht(json, schrank::klemmenplan(&projekt)),
@@ -376,6 +386,7 @@ fn ausfuehren_innen(w: &[&str], json: bool, probe: bool) -> Result<Ausgabe, Stri
                 }
                 "stromkreise" => modul_haus::verteiler::als_csv(&projekt),
                 "raeume" => modul_haus::raeume::als_csv(&projekt),
+                "verknuepfung" => modul_haus::verknuepfung::als_csv(&projekt),
                 "klemmen" => {
                     modul_schrank::klemmen::als_csv(&modul_schrank::klemmen::klemmenplan(&projekt))
                 }
@@ -387,7 +398,7 @@ fn ausfuehren_innen(w: &[&str], json: bool, probe: bool) -> Result<Ausgabe, Stri
                 ),
                 andere => {
                     return Err(format!(
-                        "csv: unbekannte Liste \"{andere}\" (stueckliste, stromkreise, raeume, klemmen, kabel, leitungen, querverweise, aufbau)"
+                        "csv: unbekannte Liste \"{andere}\" (stueckliste, stromkreise, raeume, klemmen, kabel, leitungen, querverweise, aufbau, verknuepfung)"
                     ));
                 }
             };

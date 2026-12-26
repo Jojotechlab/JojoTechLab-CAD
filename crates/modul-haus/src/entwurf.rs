@@ -13,9 +13,10 @@
 //! Leitungen zeichnet der Mensch: Welcher Schalter welche Leuchte schaltet, steht
 //! nicht im Grundriss.
 
-use ecad_core::{Fehler, Id, Laenge, Lage, Projekt, Punkt, SchienenSatz};
+use ecad_core::{Bauteil, Fehler, Id, Laenge, Lage, Projekt, Punkt, SchienenSatz};
 
-use crate::verknuepfung::{Stand, einsetzen, partner_symbol, uebersicht};
+use crate::stromlaufplan::mehrpolig;
+use crate::verknuepfung::{Stand, einsetzen, uebersicht};
 use crate::verteiler::{Teilart, teilart};
 
 /// Breite einer Spalte: Platz für Symbol, Kennzeichen und Querverweis.
@@ -33,12 +34,14 @@ pub fn fehlende_einsetzen(projekt: &mut Projekt) -> Result<Vec<Id>, Fehler> {
         .chain([""]) // am Ende: Geräte ohne Stromkreis
         .map(Block::neu)
         .collect();
+    let mut vorbild = None;
     for g in uebersicht(projekt) {
         let platz = g.grundriss.first();
         let teil = platz.and_then(|p| projekt.bauteil_nach_id(p.teil));
         let (Stand::FehltImStromlaufplan, Some(teil)) = (g.stand, teil) else {
             continue;
         };
+        vorbild = vorbild.or(platz.map(|p| p.blatt));
         let eigener = bloecke.iter().position(|b| b.kreis == g.stromkreis);
         let letzter = bloecke.len() - 1;
         let block = &mut bloecke[eigener.unwrap_or(letzter)];
@@ -47,18 +50,15 @@ pub fn fehlende_einsetzen(projekt: &mut Projekt) -> Result<Vec<Id>, Fehler> {
         } else {
             block.verbraucher.push(teil.id);
         }
-        // Herd und Durchlauferhitzer hängen an drei Außenleitern
-        let partner = partner_symbol(projekt, teil);
-        block.drehstrom |= matches!(partner, Some("herd_5polig" | "durchlauferhitzer_4polig"));
+        block.drehstrom |= drehstrom(&teil.symbol);
     }
+    let Some(vorbild) = vorbild else {
+        return Ok(Vec::new());
+    };
     bloecke.retain(|b| b.spalten() > 0);
     let mut bau = Bau {
-        satz: if bloecke.iter().any(|b| b.drehstrom) {
-            SchienenSatz::Drehstrom
-        } else {
-            SchienenSatz::Wechselstrom
-        },
         projekt: projekt.clone(),
+        vorbild,
         blaetter: Vec::new(),
         x: 0,
         rechts: 0,
@@ -68,6 +68,47 @@ pub fn fehlende_einsetzen(projekt: &mut Projekt) -> Result<Vec<Id>, Fehler> {
     }
     *projekt = bau.projekt;
     Ok(bau.blaetter)
+}
+
+/// Neues Blatt für den Stromlaufplan (mit Schienen) oder für den Grundriss (1:50).
+/// Papier und Formblatt wie auf dem Blatt `vorbild`.
+pub fn blatt_anlegen(
+    projekt: &mut Projekt,
+    stromlaufplan: bool,
+    vorbild: Id,
+) -> Result<Id, Fehler> {
+    let stamm = if stromlaufplan {
+        "Stromlaufplan Haus"
+    } else {
+        "Grundriss"
+    };
+    let belegt = |n: &String| projekt.blaetter.iter().any(|b| b.name == *n);
+    let mut namen = std::iter::once(stamm.to_string()).chain((2..).map(|n| format!("{stamm} {n}")));
+    let name = namen.find(|n| !belegt(n)).unwrap_or_default();
+    // Herd oder Durchlauferhitzer im Haus: L1, L2 und L3
+    let mut teile = projekt.blaetter.iter().flat_map(|b| &b.bauteile);
+    let satz = if teile.any(|t| drehstrom(&t.symbol)) {
+        SchienenSatz::Drehstrom
+    } else {
+        SchienenSatz::Wechselstrom
+    };
+    let papier = projekt.blatt(vorbild);
+    let papier = papier.map(|b| (b.vorlage, b.formblatt.clone()));
+    let id = projekt.blatt_anlegen(name);
+    if let Some(b) = projekt.blaetter.last_mut() {
+        (b.vorlage, b.formblatt) = papier.unwrap_or_default();
+        b.massstab = (!stromlaufplan).then_some(50);
+    }
+    if stromlaufplan {
+        projekt.schienen_satz_standard(id, satz)?;
+    }
+    Ok(id)
+}
+
+/// Hängt das Gerät an drei Außenleitern? Gilt für die Symbole beider Pläne.
+fn drehstrom(symbol: &str) -> bool {
+    let symbol = mehrpolig(symbol).unwrap_or(symbol);
+    matches!(symbol, "herd_5polig" | "durchlauferhitzer_4polig")
 }
 
 /// Die fehlenden Geräte eines Stromkreises.
@@ -96,7 +137,8 @@ impl Block {
 
 struct Bau {
     projekt: Projekt,
-    satz: SchienenSatz,
+    /// Neue Blätter bekommen das Papier von diesem
+    vorbild: Id,
     blaetter: Vec<Id>,
     /// Nächste freie Spalte und letzte mögliche, in mm
     x: i64,
@@ -105,21 +147,7 @@ struct Bau {
 
 impl Bau {
     fn neues_blatt(&mut self) -> Result<(), Fehler> {
-        let namen: Vec<&str> = self
-            .projekt
-            .blaetter
-            .iter()
-            .map(|b| b.name.as_str())
-            .collect();
-        let name = (1..)
-            .map(|n| match n {
-                1 => "Stromlaufplan Haus".to_string(),
-                n => format!("Stromlaufplan Haus {n}"),
-            })
-            .find(|n| !namen.contains(&n.as_str()))
-            .unwrap_or_default();
-        let id = self.projekt.blatt_anlegen(name);
-        self.projekt.schienen_satz_standard(id, self.satz)?;
+        let id = blatt_anlegen(&mut self.projekt, true, self.vorbild)?;
         let bereich = self.projekt.format_von(id).zeichenbereich();
         self.x = bereich.min.x.als_mm() as i64 + RAND;
         self.rechts = bereich.max.x.als_mm() as i64 - RAND;
@@ -174,13 +202,24 @@ impl Bau {
         [erste, Laenge((erste.0 + letzte.0) / 2), letzte]
     }
 
-    /// LS-Schalter des Stromkreises, wenn es ihn noch nicht gibt.
+    /// LS-Schalter des Stromkreises, wenn es noch keinen Schutz dafür gibt.
     fn schutz(&mut self, b: &Block, blatt: Id, lage: Lage) -> Result<(), Fehler> {
         let p = &mut self.projekt;
-        let name = schutz_name(p, &b.kreis);
-        let teile = p.blaetter.iter().flat_map(|b| &b.bauteile);
-        if teile.into_iter().any(|t| t.kennzeichen == name) {
+        let mut name = schutz_name(p, &b.kreis);
+        let gleich = |t: &&Bauteil| t.kennzeichen == name;
+        let ist_schutz = |t: &Bauteil| {
+            let s = p.symbole.get(&t.symbol);
+            let vom_kreis = t.stromkreis.as_deref() == Some(b.kreis.as_str());
+            s.is_some_and(|s| s.kennbuchstabe == "F")
+                && (vom_kreis || (gleich(&t) && t.symbol.starts_with("ls_")))
+        };
+        let teile = || p.blaetter.iter().flat_map(|b| &b.bauteile);
+        if teile().any(ist_schutz) {
             return Ok(());
+        }
+        // Heißt schon etwas anderes so, z. B. der Motorschutz im Schaltschrank?
+        if teile().any(|t| gleich(&t)) {
+            name = p.naechstes_kennzeichen("F");
         }
         let symbol = if b.drehstrom {
             "ls_3polig"
@@ -217,6 +256,7 @@ fn schutz_name(projekt: &Projekt, kreis: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::verknuepfung;
     use ecad_core::Stromkreis;
 
     fn teile(p: &Projekt, blatt: Id) -> Vec<(String, String)> {
@@ -275,8 +315,10 @@ mod tests {
         let mut p = Projekt::neu("Haus");
         crate::symbole_hinzufuegen(&mut p);
         let b = p.blatt_anlegen("Grundriss");
+        let a3 = ecad_core::Blattformat::a3_quer();
+        p.vorlage_setzen(b, a3, false).unwrap();
         p.stromkreis_anlegen(Stromkreis::neu("Küche", "")).unwrap();
-        for i in 0..25 {
+        for i in 0..40 {
             let lage = Lage::bei(Punkt::mm(20 + 10 * i, 50));
             let name = format!("-X{}", i + 1);
             let id = p.bauteil_setzen(b, "steckdose", name, lage).unwrap();
@@ -290,6 +332,7 @@ mod tests {
             ["Grundriss", "Stromlaufplan Haus", "Stromlaufplan Haus 2"]
         );
         for id in &blaetter {
+            assert_eq!(p.format_von(*id), a3, "gleiches Papier wie der Grundriss");
             let bereich = p.format_von(*id).zeichenbereich();
             for t in &p.blatt(*id).unwrap().bauteile {
                 assert!(bereich.enthaelt(t.lage.position), "{}", t.kennzeichen);
@@ -303,5 +346,42 @@ mod tests {
             .map(|(k, _)| k)
             .collect();
         assert_eq!(f, ["-F1"]);
+    }
+
+    #[test]
+    fn ein_schutz_je_stromkreis() {
+        let mut p = Projekt::neu("Haus");
+        crate::symbole_hinzufuegen(&mut p);
+        verknuepfung::symbol_holen(&mut p, "ls_1polig");
+        verknuepfung::symbol_holen(&mut p, "sicherung");
+        let b = p.blatt_anlegen("Grundriss");
+        let lage = |x| Lage::bei(Punkt::mm(x, 50));
+        // -F1 gibt es schon, gehört aber zu etwas anderem
+        p.bauteil_setzen(b, "sicherung", "-F1", lage(200)).unwrap();
+        for (i, kreis) in ["F1", "Küche"].into_iter().enumerate() {
+            p.stromkreis_anlegen(Stromkreis::neu(kreis, "")).unwrap();
+            let (name, x) = (format!("-X{}", i + 1), 20 + 20 * i as i64);
+            let id = p.bauteil_setzen(b, "steckdose", name, lage(x)).unwrap();
+            p.stromkreis_zuordnen(id, Some(kreis)).unwrap();
+        }
+        let schutz = |p: &Projekt| -> Vec<(String, Option<String>)> {
+            let teile = p.blaetter.iter().flat_map(|b| &b.bauteile);
+            teile
+                .filter(|t| t.symbol == "ls_1polig")
+                .map(|t| (t.kennzeichen.clone(), t.stromkreis.clone()))
+                .collect()
+        };
+        fehlende_einsetzen(&mut p).unwrap();
+        let soll = [("-F2", "F1"), ("-F3", "Küche")];
+        let soll = soll.map(|(k, s)| (k.to_string(), Some(s.to_string())));
+        assert_eq!(schutz(&p), soll);
+        // Später kommt eine Steckdose dazu: Der Schutz ist schon da
+        for (i, kreis) in ["F1", "Küche"].into_iter().enumerate() {
+            let (name, x) = (format!("-X{}", i + 3), 60 + 20 * i as i64);
+            let id = p.bauteil_setzen(b, "steckdose", name, lage(x)).unwrap();
+            p.stromkreis_zuordnen(id, Some(kreis)).unwrap();
+        }
+        assert_eq!(fehlende_einsetzen(&mut p).unwrap().len(), 1);
+        assert_eq!(schutz(&p), soll);
     }
 }

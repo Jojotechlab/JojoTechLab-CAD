@@ -229,18 +229,17 @@ fn bauteil(
     }
     // Unter dem Kennzeichen, Zeile für Zeile: Stromkreis, Kontaktspiegel (Spule),
     // Querverweis (Kontakt, Grundriss <-> Stromlaufplan)
-    let unter = |zeile: usize| (x, y + 2.0 + 3.0 * zeile as f64);
-    let mut zeile = usize::from(teil.stromkreis.is_some());
+    let mut zeile = y + 2.0;
     if let Some(k) = &teil.stromkreis {
-        let p = unter(0);
         e.extend(text(
-            (p.0, p.1 + 0.75),
+            (x, zeile + 0.75),
             k,
             2.0,
             (30, 90, 200),
             W::Links,
             S::Mitte,
         ));
+        zeile += 2.25;
     }
     if !verweise {
         return;
@@ -252,11 +251,11 @@ fn bauteil(
             "S"
         };
         let inhalt = format!("{art}  {}  {}", k.pins, k.verweis);
-        e.extend(text(unter(zeile), &inhalt, 2.2, TINTE, W::Links, S::Oben));
-        zeile += 1;
+        e.extend(text((x, zeile), &inhalt, 2.2, TINTE, W::Links, S::Oben));
+        zeile += 3.0;
     }
     let v = geraete.querverweis(teil.id);
-    e.extend(text(unter(zeile), &v, 2.2, TINTE, W::Links, S::Oben));
+    e.extend(text((x, zeile), &v, 2.2, TINTE, W::Links, S::Oben));
 }
 
 /// Eine Grundform des Symbols (schon platziert) als Element.

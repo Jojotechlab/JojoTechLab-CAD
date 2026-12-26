@@ -72,6 +72,13 @@ pub fn einpolig(stromlaufplan: &str) -> Option<&'static str> {
     })
 }
 
+/// Gehört das Symbol sicher zum Stromlaufplan eines Hauses? Lampe, Taster und Klemme
+/// gibt es auch im Schaltschrank, die zählen nicht.
+pub fn nur_haus(stromlaufplan: &str) -> bool {
+    let beides = ["lampe", "taster", "klemme"];
+    einpolig(stromlaufplan).is_some() && !beides.contains(&stromlaufplan)
+}
+
 /// Senkrechter Strich vom Anschluss (y = ±5) bis `y`.
 fn strich(x: f64, y: f64) -> Form {
     Form::linie_mm(&[(x, 5.0 * y.signum()), (x, y)])
@@ -426,5 +433,18 @@ mod tests {
             );
             assert!(name.starts_with(zurueck), "{name}: {zurueck}");
         }
+    }
+
+    #[test]
+    fn nur_haus_sind_genau_die_eigenen_symbole() {
+        let mut eigene: Vec<String> = stromlaufplan_symbole()
+            .into_iter()
+            .map(|s| s.name)
+            .collect();
+        eigene.sort();
+        let mut liste: Vec<&str> = STROMLAUFPLAN.iter().map(|(n, _)| *n).collect();
+        liste.retain(|n| nur_haus(n));
+        liste.sort();
+        assert_eq!(liste, eigene);
     }
 }

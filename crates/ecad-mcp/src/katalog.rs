@@ -165,6 +165,14 @@ pub const KATALOG: &[Befehl] = &[
         true,
     ),
     b(
+        "verknuepfung",
+        Lesen,
+        (0, 0),
+        "[]",
+        "Haus: Welches Gerät steht im Grundriss und im Stromlaufplan (gleiches Kennzeichen), was fehlt?",
+        true,
+    ),
+    b(
         "stueckliste",
         Lesen,
         (0, 0),
@@ -192,7 +200,7 @@ pub const KATALOG: &[Befehl] = &[
         "csv",
         Lesen,
         (1, 1),
-        "[liste] liste = stueckliste|stromkreise|raeume|klemmen|kabel|leitungen|querverweise|aufbau",
+        "[liste] liste = stueckliste|stromkreise|raeume|klemmen|kabel|leitungen|querverweise|aufbau|verknuepfung",
         "Liste als CSV-Text (Trennzeichen ;)",
         false,
     ),
@@ -258,6 +266,14 @@ pub const KATALOG: &[Befehl] = &[
         (0, 0),
         "[]",
         "Leitungen ohne Nummer/Farbe beschriften",
+        false,
+    ),
+    b(
+        "stromlaufplan-auto",
+        Aendern,
+        (0, 0),
+        "[]",
+        "Haus: Was nur im Grundriss steht, auf ein neues Blatt im Stromlaufplan setzen (ohne Leitungen)",
         false,
     ),
     b(
