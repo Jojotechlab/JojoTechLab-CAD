@@ -12,8 +12,7 @@ pub fn eingebaut() -> BTreeMap<String, SymbolDef> {
     let quellen = ecad_lib::grundsymbole()
         .into_iter()
         .chain(modul_schrank::symbole::schranksymbole())
-        .chain(modul_haus::installationssymbole())
-        .chain(modul_haus::bastel::bastelsymbole());
+        .chain(modul_haus::haussymbole());
     for s in quellen {
         alle.entry(s.name.clone()).or_insert(s);
     }
@@ -43,6 +42,7 @@ fn als_json(s: &SymbolDef, herkunft: &str) -> Value {
         "symbol": s.name,
         "kennbuchstabe": s.kennbuchstabe,
         "art": format!("{:?}", s.art).to_lowercase(),
+        "ansicht": if s.einpolig { "grundriss (einpolig)" } else { "stromlaufplan" },
         "herkunft": herkunft,
         "pins": pins
     })

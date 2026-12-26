@@ -211,8 +211,8 @@ struct ElektroCadApp {
     db_offen: bool,
     /// Fenster "Stromkreise / Verteiler"
     kreise_offen: bool,
-    /// Reiter Haus: Bastel-Symbole statt Installation in der Bilder-Leiste
-    bastel_leiste: bool,
+    /// Reiter Haus: Bilder-Leiste (Grundriss, Stromlaufplan, Bastel)
+    haus_leiste: werkzeugleiste::HausLeiste,
     /// Reiter Schaltschrank: Leiste "Hauptstrom" statt "Steuerung"
     hauptstrom_leiste: bool,
     /// Fenster "Stückliste"
@@ -332,7 +332,7 @@ impl ElektroCadApp {
             import_meldung: Vec::new(),
             db_offen: false,
             kreise_offen: std::env::var("ELEKTROCAD_STROMKREISE").is_ok(),
-            bastel_leiste: std::env::var("ELEKTROCAD_BASTEL").is_ok(),
+            haus_leiste: werkzeugleiste::HausLeiste::neu(),
             hauptstrom_leiste: std::env::var("ELEKTROCAD_HAUPTSTROM").is_ok(),
             fb: Default::default(),
             datei: datei::DateiZustand::default(),

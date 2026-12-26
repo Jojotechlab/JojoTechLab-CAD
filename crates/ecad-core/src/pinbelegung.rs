@@ -151,6 +151,7 @@ mod tests {
             grafik: Vec::new(),
             quelle: None,
             verbunden: Vec::new(),
+            einpolig: false,
         }
     }
 

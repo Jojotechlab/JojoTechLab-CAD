@@ -31,7 +31,7 @@ pub const BASTEL: [(&str, &str); 12] = [
 ];
 
 /// Anschluss mit Kommazahl (z. B. 2,5 mm).
-fn pin_f(nummer: &str, x: f64, y: f64) -> PinDef {
+pub(crate) fn pin_f(nummer: &str, x: f64, y: f64) -> PinDef {
     PinDef {
         nummer: nummer.into(),
         name: String::new(),

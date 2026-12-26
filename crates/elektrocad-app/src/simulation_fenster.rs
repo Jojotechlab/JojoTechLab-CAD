@@ -2,10 +2,10 @@
 //!
 //! Solange das Fenster offen ist, wird nicht gezeichnet: Klicks bedienen die Geräte.
 
-use std::collections::BTreeMap;
+use std::collections::BTreeSet;
 
 use super::*;
-use modul_schrank::simulation::{Bedienung, Bild, Schaltung, Spannung, Zustand};
+use modul_schrank::simulation::{Bedienung, Bild, Schaltung, Spannung, Zustand, geraet_bei};
 
 #[derive(Default)]
 pub(crate) struct SimulationFenster {
@@ -88,11 +88,10 @@ impl ElektroCadApp {
         let unten = ctx.input(|i| i.pointer.primary_down());
         let gedrueckt = antwort.hovered() && ctx.input(|i| i.pointer.primary_pressed());
         let halten = ctx.input(|i| i.modifiers.shift);
-        let teil = self.maus_welt.and_then(|p| match self.treffer_bei(p) {
-            Some(Treffer::Bauteil(id)) => self.projekt.bauteil_nach_id(id),
+        let name = self.maus_welt.and_then(|p| match self.treffer_bei(p) {
+            Some(Treffer::Bauteil(id)) => Some(geraet_bei(self.projekt.bauteil_nach_id(id)?, p)),
             _ => None,
         });
-        let name = teil.map(|t| t.kennzeichen.clone());
         let schaltung = self.schaltung();
         let art = name.as_ref().and_then(|n| schaltung.bedienung(n));
         if antwort.hovered() && art.is_some() {
@@ -155,12 +154,7 @@ impl ElektroCadApp {
         ui.separator();
         // Alle bedienbaren Geräte, auch von anderen Blättern
         let schaltung = self.schaltung();
-        let mut geraete: BTreeMap<&str, Bedienung> = BTreeMap::new();
-        for t in self.projekt.blaetter.iter().flat_map(|b| &b.bauteile) {
-            if let Some(b) = schaltung.bedienung(&t.kennzeichen) {
-                geraete.insert(&t.kennzeichen, b);
-            }
-        }
+        let geraete = schaltung.bedienbar();
         if geraete.is_empty() {
             ui.weak("In diesem Plan gibt es keine Taster oder Schalter.");
         }
@@ -182,10 +176,11 @@ impl ElektroCadApp {
                     }
                 });
             });
-        let mut an: Vec<String> = Vec::new();
+        // Ein Gerät im Grundriss und im Stromlaufplan zählt einmal
+        let mut an: BTreeSet<String> = BTreeSet::new();
         for t in self.projekt.blaetter.iter().flat_map(|b| &b.bauteile) {
             if let Some(text) = s.bild.an.get(&t.id) {
-                an.push(format!("{} {text}", t.kennzeichen));
+                an.insert(format!("{} {text}", t.kennzeichen));
             }
         }
         ui.separator();
@@ -193,7 +188,7 @@ impl ElektroCadApp {
         ui.label(if an.is_empty() {
             "nichts".into()
         } else {
-            an.join(", ")
+            an.into_iter().collect::<Vec<_>>().join(", ")
         });
         if ui.button("Alles zurücksetzen").clicked() {
             self.mehr.simulation.zustand = Zustand::default();

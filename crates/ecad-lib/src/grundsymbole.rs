@@ -36,6 +36,7 @@ fn symbol(
         grafik,
         quelle: None,
         verbunden: Vec::new(),
+        einpolig: false,
     }
 }
 

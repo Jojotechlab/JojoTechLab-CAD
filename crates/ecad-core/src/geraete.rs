@@ -5,13 +5,15 @@
 //!   Blättern stehen.
 //! - Unter der Spule steht der **Kontaktspiegel**: welche Kontakte es gibt und wo.
 //! - Am Kontakt steht der **Querverweis**: wo die Spule ist (z. B. "2.C3").
+//! - Steht ein Gerät im Grundriss und im Stromlaufplan, zeigt jede Seite, wo die
+//!   andere ist (siehe `modell::ansichten`).
 //! - Klemmen heißen "Leiste:Nummer", z. B. "-X2:1". Der **Klemmenplan** sammelt
 //!   alle Klemmen einer Leiste, sortiert nach Nummer.
 
 use std::collections::BTreeMap;
 
 use crate::geometrie::{Laenge, Punkt};
-use crate::modell::{Bauteil, Blatt, Id, Projekt, SymbolArt};
+use crate::modell::{Bauteil, Blatt, Id, Projekt, SymbolArt, geraet_von};
 use crate::netze::{Netzliste, alle_netzlisten, klemmen_netze};
 use crate::rahmen::seitenverweis;
 use crate::schnell::SchnellMap;
@@ -61,13 +63,17 @@ fn adresse(projekt: &Projekt, blatt_index: usize, teil: &Bauteil) -> String {
         .unwrap_or_else(|| format!("{}.?", blatt_index + 1))
 }
 
+/// Art eines Teils. Im Grundriss gibt es keine Spulen und Kontakte: Ein
+/// einpoliges Symbol steht für das ganze Gerät.
 fn art_von(projekt: &Projekt, teil: &Bauteil) -> SymbolArt {
-    projekt
-        .symbole
-        .get(&teil.symbol)
-        .map(|s| s.art)
-        .unwrap_or_default()
+    match projekt.symbole.get(&teil.symbol) {
+        Some(s) if !s.einpolig || s.art == SymbolArt::Unterbrechung => s.art,
+        _ => SymbolArt::default(),
+    }
 }
+
+/// So viele Adressen passen unter ein Symbol, danach kommt "…".
+const ADRESSEN_MAX: usize = 2;
 
 /// Sortierschlüssel: Zahlen nach Wert, dann Text ("2" vor "10", "PE" am Ende).
 fn natuerlich(text: &str) -> (bool, u64, &str) {
@@ -86,6 +92,15 @@ pub struct Geraete<'a> {
     nach_id: SchnellMap<Id, (usize, &'a Bauteil)>,
     /// Teile in der Reihenfolge der Blätter
     nach_kennzeichen: SchnellMap<&'a str, Vec<Teil<'a>>>,
+    /// Geräte, die einpolig in einem Grundriss stehen
+    grundriss: SchnellMap<&'a str, Ansichten<'a>>,
+}
+
+/// Ein Gerät aus dem Grundriss mit allen Teilen, je Ansicht.
+#[derive(Default)]
+struct Ansichten<'a> {
+    grundriss: Vec<(usize, &'a Bauteil)>,
+    stromlaufplan: Vec<(usize, &'a Bauteil)>,
 }
 
 /// Ein Geräteteil: Blattindex, Bauteil und Art.
@@ -98,11 +113,10 @@ impl<'a> Geraete<'a> {
 
     /// Nur das Gerät, zu dem dieses Teil gehört (für eine einzelne Frage).
     fn nur(projekt: &'a Projekt, teil: Id) -> Geraete<'a> {
-        let kennzeichen = alle_teile(projekt)
+        let geraet = alle_teile(projekt)
             .find(|(_, t)| t.id == teil)
-            .map(|(_, t)| t.kennzeichen.as_str());
-        let teile =
-            alle_teile(projekt).filter(|(_, t)| Some(t.kennzeichen.as_str()) == kennzeichen);
+            .map(|(_, t)| geraet_von(&t.kennzeichen));
+        let teile = alle_teile(projekt).filter(|(_, t)| Some(geraet_von(&t.kennzeichen)) == geraet);
         Self::sammeln(projekt, teile)
     }
 
@@ -110,18 +124,65 @@ impl<'a> Geraete<'a> {
         projekt: &'a Projekt,
         teile: impl Iterator<Item = (usize, &'a Bauteil)>,
     ) -> Geraete<'a> {
+        let mut grundriss: SchnellMap<&str, Ansichten> = SchnellMap::default();
         let mut nach_id = SchnellMap::default();
         let mut nach_kennzeichen: SchnellMap<&str, Vec<Teil>> = SchnellMap::default();
         for (i, t) in teile {
             nach_id.entry(t.id).or_insert((i, t));
             let liste = nach_kennzeichen.entry(&t.kennzeichen).or_default();
             liste.push((i, t, art_von(projekt, t)));
+            if projekt.ist_einpolig(t) {
+                let g = grundriss.entry(geraet_von(&t.kennzeichen)).or_default();
+                g.grundriss.push((i, t));
+            }
+        }
+        // Zu Geräten im Grundriss die Teile aus dem Stromlaufplan suchen.
+        // Die Klemme "-X2:1" gehört zur Abzweigdose "-X2".
+        if !grundriss.is_empty() {
+            for (i, t) in alle_teile(projekt) {
+                if let Some(g) = grundriss.get_mut(geraet_von(&t.kennzeichen))
+                    && !projekt.ist_einpolig(t)
+                    && !projekt.ist_unterbrechung(t)
+                {
+                    g.stromlaufplan.push((i, t));
+                }
+            }
         }
         Geraete {
             projekt,
             nach_id,
             nach_kennzeichen,
+            grundriss,
         }
+    }
+
+    /// Das gleiche Gerät in der anderen Ansicht: vom Grundriss zum
+    /// Stromlaufplan und zurück, mit Blattindex. Leer = nicht verknüpft.
+    pub fn gegenstuecke(&self, teil: Id) -> &[(usize, &'a Bauteil)] {
+        let Some((_, t)) = self.teil(teil) else {
+            return &[];
+        };
+        match self.grundriss.get(geraet_von(&t.kennzeichen)) {
+            _ if self.projekt.ist_unterbrechung(t) => &[],
+            Some(g) if self.projekt.ist_einpolig(t) => &g.stromlaufplan,
+            Some(g) => &g.grundriss,
+            None => &[],
+        }
+    }
+
+    /// Wo das Gerät in der anderen Ansicht steht, z. B. "8.B2".
+    fn andere_ansicht(&self, teil: Id) -> Option<String> {
+        let mut orte: Vec<String> = Vec::new();
+        for (i, t) in self.gegenstuecke(teil) {
+            let ort = adresse(self.projekt, *i, t);
+            if !orte.contains(&ort) {
+                orte.push(ort);
+            }
+        }
+        let mehr = orte.len() > ADRESSEN_MAX;
+        orte.truncate(ADRESSEN_MAX);
+        let text = orte.join(", ") + if mehr { " …" } else { "" };
+        (!text.is_empty()).then_some(text)
     }
 
     /// Bauteil nach Id, mit Blattindex.
@@ -165,9 +226,10 @@ impl<'a> Geraete<'a> {
         liste
     }
 
-    /// Automatischer Querverweis eines Kontakts: wo ist die Spule? `None` ohne Spule.
-    /// Bei einem Unterbrechungspunkt: wo geht es weiter (alle Partner mit gleichem
-    /// Namen, z. B. "3.A1, 4.B2"). `None` ohne Partner.
+    /// Automatischer Querverweis: beim Kontakt, wo die Spule ist. Bei einem
+    /// Unterbrechungspunkt, wo es weitergeht (alle Partner mit gleichem Namen, z. B.
+    /// "3.A1, 4.B2"). Sonst: wo das Gerät in der anderen Ansicht steht (Grundriss
+    /// oder Stromlaufplan). `None` = nichts davon.
     pub fn querverweis_auto(&self, teil: Id) -> Option<String> {
         let (_, t) = self.teil(teil)?;
         let gleiche = self.teile(&t.kennzeichen);
@@ -180,13 +242,13 @@ impl<'a> Geraete<'a> {
                 .collect();
             return (!partner.is_empty()).then(|| partner.join(", "));
         }
-        if !art.ist_kontakt() {
-            return None;
+        let mut spulen = gleiche.iter().filter(|(_, _, a)| *a == SymbolArt::Spule);
+        match spulen.next() {
+            Some((i, s, _)) if art.ist_kontakt() => Some(adresse(self.projekt, *i, s)),
+            // An Klemmen ist kein Platz: Der Verweis steht an der Dose im Grundriss
+            _ if art == SymbolArt::Klemme => None,
+            _ => self.andere_ansicht(teil),
         }
-        gleiche
-            .iter()
-            .find(|(_, _, a)| *a == SymbolArt::Spule)
-            .map(|(i, s, _)| adresse(self.projekt, *i, s))
     }
 
     /// Angezeigter Querverweis: von Hand oder automatisch ("" = nichts).
@@ -282,164 +344,4 @@ pub fn klemmenleisten_mit(
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::geometrie::Lage;
-    use crate::modell::{Fehler, PinDef, SymbolDef};
-
-    fn symbol(name: &str, art: SymbolArt, pins: &[(&str, i64, i64)]) -> SymbolDef {
-        SymbolDef {
-            name: name.into(),
-            kennbuchstabe: "K".into(),
-            art,
-            pins: pins
-                .iter()
-                .map(|(n, x, y)| PinDef {
-                    nummer: (*n).into(),
-                    name: String::new(),
-                    position: Punkt::mm(*x, *y),
-                    ..Default::default()
-                })
-                .collect(),
-            grafik: Vec::new(),
-            quelle: None,
-            verbunden: Vec::new(),
-        }
-    }
-
-    /// Blatt 1: Spule -K1 bei 2.C… ; Blatt 2: Hauptkontakte und Hilfskontakte.
-    fn schuetz() -> (Projekt, Id, Id, Id) {
-        let mut p = Projekt::neu("Test");
-        // Test ist für A3 quer ausgelegt
-        p.blattformat = crate::Blattformat::a3_quer();
-        let s = [
-            symbol("spule", SymbolArt::Spule, &[("A1", 0, -5), ("A2", 0, 5)]),
-            symbol(
-                "haupt",
-                SymbolArt::Schliesser,
-                &[
-                    ("1", -10, -5),
-                    ("2", -10, 5),
-                    ("3", 0, -5),
-                    ("4", 0, 5),
-                    ("5", 10, -5),
-                    ("6", 10, 5),
-                ],
-            ),
-            symbol("no", SymbolArt::Schliesser, &[("13", 0, -5), ("14", 0, 5)]),
-            symbol("nc", SymbolArt::Oeffner, &[("21", 0, -5), ("22", 0, 5)]),
-            symbol("klemme", SymbolArt::Klemme, &[("1", 0, -5), ("2", 0, 5)]),
-        ];
-        for x in s {
-            p.symbol_hinzufuegen(x).unwrap();
-        }
-        let b1 = p.blatt_anlegen("Steuerung");
-        let b2 = p.blatt_anlegen("Haupt");
-        let bei = |x, y| Lage::bei(Punkt::mm(x, y));
-        // Spalte 2 (50..82,5 mm), Zeile C (67,5..95 mm)
-        let spule = p.bauteil_setzen(b1, "spule", "-K1", bei(60, 80)).unwrap();
-        p.bauteil_setzen(b1, "nc", "-K1", bei(150, 80)).unwrap();
-        let haupt = p.bauteil_setzen(b2, "haupt", "-K1", bei(60, 50)).unwrap();
-        let no = p.bauteil_setzen(b2, "no", "-K1", bei(200, 120)).unwrap();
-        let _ = no;
-        (p, spule, haupt, b2)
-    }
-
-    #[test]
-    fn kontaktspiegel_zeigt_alle_kontakte() {
-        let (p, spule, _, _) = schuetz();
-        let k = kontaktspiegel(&p, spule);
-        let text: Vec<String> = k
-            .iter()
-            .map(|e| format!("{} {}", e.pins, e.verweis))
-            .collect();
-        assert_eq!(
-            text,
-            [
-                "1/2 2.B2",
-                "3/4 2.B2",
-                "5/6 2.B2",
-                "13/14 2.D6",
-                "21/22 1.C5"
-            ]
-        );
-        assert_eq!(k[4].art, SymbolArt::Oeffner);
-    }
-
-    #[test]
-    fn leistenname_nur_an_der_ersten_klemme() {
-        let (mut p, _, _, b2) = schuetz();
-        for (k, x, y) in [("-X1:1", 20, 9), ("-X1:2", 30, 9), ("-X1:3", 40, 8)] {
-            p.bauteil_setzen(b2, "klemme", k, Lage::bei(Punkt::mm(x, y)))
-                .unwrap();
-        }
-        let anfang = Leistenanfang::neu(p.blatt(b2).unwrap());
-        assert!(anfang.ist_anfang("-X1", Punkt::mm(20, 9)));
-        assert!(!anfang.ist_anfang("-X1", Punkt::mm(30, 9)));
-        assert!(anfang.ist_anfang("-X1", Punkt::mm(40, 8)));
-        assert!(anfang.ist_anfang("-X2", Punkt::mm(30, 9)));
-    }
-
-    #[test]
-    fn verzeichnis_gleich_wie_einzelne_fragen() {
-        let (p, _, _, _) = schuetz();
-        let g = Geraete::neu(&p);
-        for (_, t) in alle_teile(&p) {
-            assert_eq!(g.querverweis(t.id), querverweis(&p, t.id));
-            assert_eq!(g.kontaktspiegel(t.id), kontaktspiegel(&p, t.id));
-        }
-        assert_eq!(g.teile("-K1").len(), 4);
-        assert!(g.teile("-K2").is_empty());
-        assert!(g.querverweis_auto(Id(999)).is_none());
-    }
-
-    #[test]
-    fn querverweis_am_kontakt() {
-        let (mut p, spule, haupt, _) = schuetz();
-        assert_eq!(querverweis(&p, haupt), "1.C2");
-        // Spule selbst hat keinen Querverweis
-        assert_eq!(querverweis(&p, spule), "");
-        // Von Hand überschreiben und ausblenden
-        p.blaetter[1].bauteile[0].verweis = Some("9.Z9".into());
-        assert_eq!(querverweis(&p, haupt), "9.Z9");
-        p.blaetter[1].bauteile[0].verweis = Some("-".into());
-        assert_eq!(querverweis(&p, haupt), "");
-        assert_eq!(querverweis_auto(&p, haupt).as_deref(), Some("1.C2"));
-    }
-
-    #[test]
-    fn geraeteteile_duerfen_kennzeichen_teilen_aber_nicht_pins() {
-        let (mut p, _, _, b2) = schuetz();
-        // Zweiter 13/14-Kontakt am selben Schütz: Anschluss doppelt
-        assert_eq!(
-            p.bauteil_setzen(b2, "no", "-K1", Lage::bei(Punkt::mm(300, 50))),
-            Err(Fehler::KennzeichenDoppelt("-K1".into()))
-        );
-        assert!(p.pruefen().is_empty());
-    }
-
-    #[test]
-    fn klemmenplan_sortiert_und_mit_netz() {
-        let (mut p, _, _, b2) = schuetz();
-        for (nr, x) in [("10", 100), ("2", 120), ("PE", 140), ("1", 160)] {
-            p.bauteil_setzen(
-                b2,
-                "klemme",
-                format!("-X2:{nr}"),
-                Lage::bei(Punkt::mm(x, 200)),
-            )
-            .unwrap();
-        }
-        // Klemme 1 oben an L1
-        p.schiene_setzen(b2, "L1", Laenge::mm(180)).unwrap();
-        p.leitung_ziehen(b2, &[Punkt::mm(160, 180), Punkt::mm(160, 195)])
-            .unwrap();
-        let plan = klemmenleisten(&p);
-        let x2 = &plan["-X2"];
-        let nummern: Vec<&str> = x2.iter().map(|k| k.nummer.as_str()).collect();
-        assert_eq!(nummern, ["1", "2", "10", "PE"]);
-        assert_eq!(x2[0].ziel_1, "L1");
-        assert_eq!(x2[0].ziel_2, "");
-        assert_eq!(x2[0].verweis, "2.G5");
-    }
-}
+mod tests;

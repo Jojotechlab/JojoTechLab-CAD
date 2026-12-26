@@ -5,6 +5,7 @@
 //! - Geräte mit gleichem Artikel (Hersteller + Artikelnummer + Bezeichnung)
 //!   werden zu einer Position zusammengefasst.
 //! - Geräte ohne Artikel werden nach Symbol zusammengefasst ("Artikel fehlt").
+//!   Steht ein Gerät auch im Grundriss, zählt das Symbol von dort.
 
 use std::collections::BTreeMap;
 
@@ -52,6 +53,9 @@ pub fn stueckliste(projekt: &Projekt) -> Vec<Position> {
                 teil.symbol.as_str(),
                 Vec::new(),
             ));
+            if projekt.ist_einpolig(teil) {
+                g.1 = teil.symbol.as_str();
+            }
             // Erster Artikel gewinnt (z. B. an der Spule eingetragen)
             if g.0.is_none() {
                 g.0 = teil.artikel.as_ref();
@@ -215,6 +219,7 @@ mod tests {
             grafik: Vec::new(),
             quelle: None,
             verbunden: Vec::new(),
+            einpolig: false,
         })
         .unwrap();
         let b1 = p.blatt_anlegen("Eins");

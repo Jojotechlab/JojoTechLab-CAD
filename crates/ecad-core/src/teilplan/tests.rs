@@ -15,6 +15,7 @@ fn symbol(name: &str, art: SymbolArt, a: &str, b: &str) -> SymbolDef {
         grafik: Vec::new(),
         quelle: None,
         verbunden: Vec::new(),
+        einpolig: false,
     }
 }
 

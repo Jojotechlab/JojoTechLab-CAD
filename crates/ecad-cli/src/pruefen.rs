@@ -135,7 +135,7 @@ fn netz_regeln(projekt: &Projekt, netze: &[Netzliste]) -> Vec<Befund> {
             let art = art_von(projekt, &teil.symbol);
             // Nur Relais/Schütze (-K…) brauchen eine Spule; Taster (-S…) nicht
             let braucht_spule = teil.kennzeichen.starts_with("-K");
-            if art.ist_kontakt() && braucht_spule && geraete.querverweis_auto(teil.id).is_none() {
+            if art.ist_kontakt() && braucht_spule && !hat_spule(&geraete, &teil.kennzeichen) {
                 befunde.push(Befund::neu(
                     Stufe::Warnung,
                     nr,
@@ -268,6 +268,11 @@ fn art_von(projekt: &Projekt, symbol: &str) -> SymbolArt {
 fn hat_kontakte(geraete: &Geraete, kennzeichen: &str) -> bool {
     let mut teile = geraete.teile(kennzeichen).iter();
     teile.any(|(_, _, art)| art.ist_kontakt())
+}
+
+fn hat_spule(geraete: &Geraete, kennzeichen: &str) -> bool {
+    let mut teile = geraete.teile(kennzeichen).iter();
+    teile.any(|(_, _, art)| *art == SymbolArt::Spule)
 }
 
 #[cfg(test)]

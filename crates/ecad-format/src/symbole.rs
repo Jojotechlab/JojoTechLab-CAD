@@ -64,8 +64,11 @@ pub fn aus_text(text: &str) -> Result<Vec<SymbolDef>, LadeFehler> {
     if kopf.version > VERSION {
         return Err(LadeFehler::ZuNeu(kopf.version));
     }
-    let bib: BibEin = serde_json::from_str(text)?;
+    let mut bib: BibEin = serde_json::from_str(text)?;
     debug_assert_eq!((bib.format.as_str(), bib.version), (KENNUNG, kopf.version));
+    bib.symbole
+        .iter_mut()
+        .for_each(SymbolDef::einpolig_nachtragen);
     Ok(bib.symbole)
 }
 
@@ -155,6 +158,7 @@ mod tests {
             grafik: vec![Form::rechteck_mm((-2.5, -2.5), (2.5, 2.5))],
             quelle: None,
             verbunden: Vec::new(),
+            einpolig: false,
         }
     }
 

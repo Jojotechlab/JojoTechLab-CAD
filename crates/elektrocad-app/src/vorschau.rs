@@ -159,8 +159,9 @@ pub fn symbol_vorschau(
 mod tests {
     #[test]
     fn alle_leisten_haben_bilder() {
-        let leisten: [&[(&str, &str)]; 4] = [
+        let leisten: [&[(&str, &str)]; 5] = [
             &modul_haus::PALETTE,
+            &modul_haus::STROMLAUFPLAN,
             &modul_haus::bastel::BASTEL,
             &modul_schrank::STEUERUNG,
             &modul_schrank::HAUPTSTROM,

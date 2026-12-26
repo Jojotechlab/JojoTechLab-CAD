@@ -22,6 +22,7 @@ fn symbol(name: &str, art: SymbolArt, pins: &[(&str, i64)]) -> SymbolDef {
         grafik: Vec::new(),
         quelle: None,
         verbunden: Vec::new(),
+        einpolig: false,
     }
 }
 

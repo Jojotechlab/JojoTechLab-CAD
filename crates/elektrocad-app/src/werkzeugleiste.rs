@@ -6,6 +6,50 @@
 
 use super::*;
 
+/// Welche Bilder-Leiste der Reiter Haus zeigt.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum HausLeiste {
+    Grundriss,
+    Stromlaufplan,
+    Bastel,
+}
+
+impl HausLeiste {
+    const ALLE: [HausLeiste; 3] = [
+        HausLeiste::Grundriss,
+        HausLeiste::Stromlaufplan,
+        HausLeiste::Bastel,
+    ];
+
+    /// Am Anfang "Grundriss". Für Screenshots: ELEKTROCAD_HAUS=Stromlaufplan
+    pub(crate) fn neu() -> HausLeiste {
+        let wunsch = std::env::var("ELEKTROCAD_HAUS").unwrap_or_default();
+        let gefunden = Self::ALLE.into_iter().find(|l| l.text().0 == wunsch);
+        gefunden.unwrap_or(HausLeiste::Grundriss)
+    }
+
+    /// (Name, Tipp)
+    fn text(self) -> (&'static str, &'static str) {
+        match self {
+            HausLeiste::Grundriss => ("Grundriss", "Wo sitzt was? Ein Strich je Leitung"),
+            HausLeiste::Stromlaufplan => (
+                "Stromlaufplan",
+                "Wie ist es verdrahtet? L, N und PE einzeln.\n\
+                 Gleiches Kennzeichen wie im Grundriss = gleiches Gerät",
+            ),
+            HausLeiste::Bastel => ("Bastel", "Kleinspannung, Elektronik"),
+        }
+    }
+
+    fn symbole(self) -> &'static [(&'static str, &'static str)] {
+        match self {
+            HausLeiste::Grundriss => &modul_haus::PALETTE,
+            HausLeiste::Stromlaufplan => &modul_haus::STROMLAUFPLAN,
+            HausLeiste::Bastel => &modul_haus::bastel::BASTEL,
+        }
+    }
+}
+
 /// Menü "Fenster", in Gruppen: (Funktion, Text, Tipp).
 const FENSTER: [&[(Funktion, &str, &str)]; 4] = [
     &[
@@ -245,16 +289,15 @@ impl ElektroCadApp {
         }
     }
 
-    /// Umschalter (Installation/Bastel bzw. Steuerung/Hauptstrom) + Symbolbilder.
+    /// Umschalter (Grundriss … bzw. Steuerung/Hauptstrom) + Symbolbilder.
     fn symbol_palette(&mut self, ui: &mut egui::Ui) {
         let leiste: &[(&str, &str)] = if self.modul == Modul::Haus {
-            ui.selectable_value(&mut self.bastel_leiste, false, "Installation");
-            ui.selectable_value(&mut self.bastel_leiste, true, "Bastel");
-            if self.bastel_leiste {
-                &modul_haus::bastel::BASTEL
-            } else {
-                &modul_haus::PALETTE
+            for l in HausLeiste::ALLE {
+                let (name, tipp) = l.text();
+                ui.selectable_value(&mut self.haus_leiste, l, name)
+                    .on_hover_text(tipp);
             }
+            self.haus_leiste.symbole()
         } else {
             ui.selectable_value(&mut self.hauptstrom_leiste, false, "Steuerung");
             ui.selectable_value(&mut self.hauptstrom_leiste, true, "Hauptstrom");

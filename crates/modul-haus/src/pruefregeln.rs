@@ -163,9 +163,13 @@ pub fn pruefen_mit(projekt: &Projekt, netze: &[Netzliste]) -> Vec<HausBefund> {
         if blatt.bauteile.iter().all(|t| t.stromkreis.is_none()) {
             continue;
         }
+        // Nur Verbraucher und Schalter im Grundriss. Verteiler und Abzweigdosen
+        // sammeln mehrere Kreise, im Stromlaufplan gehen alle auf N und PE.
         let mut teile = SchnellMap::default();
         for t in &blatt.bauteile {
-            teile.entry(t.kennzeichen.as_str()).or_insert(t);
+            if matches!(teilart(&t.symbol), Some(a) if a != Teilart::Verteilung) {
+                teile.entry(t.kennzeichen.as_str()).or_insert(t);
+            }
         }
         for netz in &liste.netze {
             let mut kreise = BTreeSet::new();
@@ -173,8 +177,8 @@ pub fn pruefen_mit(projekt: &Projekt, netze: &[Netzliste]) -> Vec<HausBefund> {
                 let Some(teil) = teile.get(a.kennzeichen.as_str()) else {
                     continue;
                 };
-                // Verteiler/Abzweigdose sammeln mehrere Kreise: nicht mitzählen
-                if matches!(teilart(&teil.symbol), Some(Teilart::Verteilung) | None) {
+                // Gleiches Gerät mehrpolig auf demselben Blatt, z. B. "-X3:PE"
+                if !projekt.pins_von(teil).contains(&a.pin.as_str()) {
                     continue;
                 }
                 if let Some(k) = &teil.stromkreis {

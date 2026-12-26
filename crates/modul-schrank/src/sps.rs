@@ -60,6 +60,7 @@ fn baugruppe(
         grafik,
         quelle: None,
         verbunden: Vec::new(),
+        einpolig: false,
     }
 }
 

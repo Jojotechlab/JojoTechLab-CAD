@@ -22,6 +22,7 @@ use crate::stromkreise::Stromkreis;
 use crate::texte::Textfeld;
 
 mod anschluesse;
+mod ansichten;
 mod bauteile;
 mod blattformat;
 mod fehler;
@@ -33,6 +34,7 @@ mod texte;
 mod umbenennen;
 mod verschieben;
 
+pub use ansichten::{Umbenannt, geraet_von};
 pub use fehler::Fehler;
 pub use verschieben::Verschiebung;
 
@@ -165,6 +167,11 @@ pub struct SymbolDef {
     /// Abzweigdose). Jede Gruppe = eine Liste von Pin-Nummern.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub verbunden: Vec<Vec<String>>,
+    /// Einpolig = Symbol für den Grundriss: ein Anschluss steht für die ganze
+    /// Leitung. Das gleiche Gerät darf im Stromlaufplan noch einmal mehrpolig
+    /// stehen (siehe `ansichten`).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub einpolig: bool,
 }
 
 /// Woher ein Symbol stammt und unter welcher Lizenz es steht.
@@ -374,7 +381,8 @@ impl Projekt {
     }
 
     /// Symbol zur Sammlung hinzufügen.
-    pub fn symbol_hinzufuegen(&mut self, symbol: SymbolDef) -> Result<(), Fehler> {
+    pub fn symbol_hinzufuegen(&mut self, mut symbol: SymbolDef) -> Result<(), Fehler> {
+        symbol.einpolig_nachtragen();
         if self.symbole.contains_key(&symbol.name) {
             return Err(Fehler::SymbolDoppelt(symbol.name));
         }
@@ -387,7 +395,8 @@ impl Projekt {
     /// Gibt zurück, wie viele gesetzte Bauteile es benutzen.
     /// Würde der Plan dadurch widersprüchlich (z. B. zwei Teile von -K1 mit Pin 13),
     /// bleibt das alte Symbol. Sonst ließe sich die gespeicherte Datei nicht mehr laden.
-    pub fn symbol_ersetzen(&mut self, symbol: SymbolDef) -> Result<usize, Fehler> {
+    pub fn symbol_ersetzen(&mut self, mut symbol: SymbolDef) -> Result<usize, Fehler> {
+        symbol.einpolig_nachtragen();
         if !self.symbole.contains_key(&symbol.name) {
             return Err(Fehler::SymbolUnbekannt(symbol.name));
         }
@@ -405,7 +414,7 @@ impl Projekt {
         let neu: Vec<String> = self
             .doppelte_anschluesse()
             .difference(&vorher)
-            .map(|(k, pin)| format!("{k}:{pin}"))
+            .map(|(k, _, pin)| format!("{k}:{pin}"))
             .collect();
         if !neu.is_empty() {
             if let Some(alt) = alt {

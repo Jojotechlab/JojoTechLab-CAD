@@ -34,6 +34,7 @@ pub fn leer(name: &str, kennbuchstabe: &str) -> SymbolDef {
         grafik: Vec::new(),
         quelle: None,
         verbunden: Vec::new(),
+        einpolig: false,
     }
 }
 

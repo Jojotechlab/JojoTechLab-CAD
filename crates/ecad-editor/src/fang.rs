@@ -149,6 +149,7 @@ mod tests {
             grafik: Vec::new(),
             quelle: None,
             verbunden: Vec::new(),
+            einpolig: false,
         })
         .unwrap();
         let b = p.blatt_anlegen("1");

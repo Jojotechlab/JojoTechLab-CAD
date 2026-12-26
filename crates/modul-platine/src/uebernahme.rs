@@ -71,8 +71,10 @@ fn teile_sammeln(projekt: &Projekt, platine: &Platine) -> Vec<SchaltplanTeil> {
             let Some(s) = projekt.symbole.get(&b.symbol) else {
                 continue;
             };
-            // Unterbrechungspunkte und Teile ohne Pins kommen nicht auf die Platine
-            if s.art == SymbolArt::Unterbrechung || s.pins.is_empty() || b.kennzeichen.is_empty() {
+            // Unterbrechungspunkte, Grundriss-Symbole (einpolig) und Teile ohne Pins
+            // kommen nicht auf die Platine
+            let ohne_pads = s.art == SymbolArt::Unterbrechung || s.einpolig || s.pins.is_empty();
+            if ohne_pads || b.kennzeichen.is_empty() {
                 continue;
             }
             // Eigene Anschlussnummern gelten auch auf der Platine
@@ -154,6 +156,7 @@ pub fn uebernehmen(
             grafik: Vec::new(),
             quelle: None,
             verbunden: Vec::new(),
+            einpolig: false,
         };
         let belegung = match aus_artikel {
             Some(a) => a.pinbelegung.clone(),

@@ -1,5 +1,6 @@
-//! Eigene Installations-Symbole für Hauspläne (Stil angelehnt an DIN EN 60617-11,
-//! eigene Zeichnung, nichts kopiert).
+//! Eigene Installations-Symbole für den Grundriss (Stil angelehnt an
+//! DIN EN 60617-11, eigene Zeichnung, nichts kopiert). Dieselben Geräte mit allen
+//! Anschlüssen stehen in `stromlaufplan`.
 //!
 //! Einpolige Darstellung: Ein Anschluss "1" oben bei (0, -5) mm steht für die
 //! ganze Leitung (z. B. NYM-J 3×1,5). Abzweigdose und Verteiler haben mehrere.
@@ -36,6 +37,7 @@ pub(crate) fn symbol(
         grafik,
         quelle: None,
         verbunden: Vec::new(),
+        einpolig: false,
     }
 }
 
@@ -114,8 +116,14 @@ pub const PALETTE: [(&str, &str); 12] = [
     ("durchlauferhitzer", "Durchlauferhitzer"),
 ];
 
-/// Alle Installations-Symbole des Moduls Haus.
+/// Alle Installations-Symbole des Moduls Haus, alle einpolig (Grundriss).
 pub fn installationssymbole() -> Vec<SymbolDef> {
+    let mut symbole = zeichnen();
+    symbole.iter_mut().for_each(|s| s.einpolig = true);
+    symbole
+}
+
+fn zeichnen() -> Vec<SymbolDef> {
     let oben = || vec![pin("1", 0, -5)];
     let schalter = |hebel_liste: Vec<Vec<Form>>| {
         let mut g = vec![zuleitung(-1.25), Form::kreis_mm((0.0, 0.0), 1.25)];
@@ -256,6 +264,20 @@ mod tests {
                 assert_eq!(p.position.x.0 % raster, 0, "{} Pin {}", sym.name, p.nummer);
                 assert_eq!(p.position.y.0 % raster, 0, "{} Pin {}", sym.name, p.nummer);
             }
+        }
+    }
+
+    #[test]
+    fn alte_plaene_werden_als_einpolig_erkannt() {
+        // Der Kern führt eine eigene Namensliste: Sie muss zu dieser hier passen
+        for s in installationssymbole() {
+            assert!(s.einpolig, "{}", s.name);
+            let mut alt = ecad_core::SymbolDef {
+                einpolig: false,
+                ..s
+            };
+            alt.einpolig_nachtragen();
+            assert!(alt.einpolig, "{} fehlt in ansichten.rs", alt.name);
         }
     }
 

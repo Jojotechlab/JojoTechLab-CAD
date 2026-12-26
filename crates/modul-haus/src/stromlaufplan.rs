@@ -1,0 +1,335 @@
+//! Haus-Symbole für den Stromlaufplan: die Geräte aus dem Grundriss mit allen
+//! Anschlüssen (Stil angelehnt an DIN EN 60617, eigene Zeichnung).
+//!
+//! Strom fließt von oben (L1) nach unten (N, PE). Schalter sind in Ruhe
+//! gezeichnet, der kleine Zacken am Betätiger heißt: Der Schalter rastet ein.
+//!
+//! ```text
+//!  Steckdose    Leuchte     Ausschalter   Wechselschalter   Kreuzschalter
+//!     | L         | L           | L            | L            1 |   | 2
+//!   ┌─┴─┐        (X)──┐    ├─v─ /         ├─v─ /                |   |
+//!   └┬─┬┘         |   |         |            1 |   | 2        3 |   | 4
+//!   N| |PE       N|   |PE       | 1
+//! ```
+//!
+//! Anschlussnamen sind bei jedem Hersteller anders. "L" ist der gemeinsame
+//! Anschluss, "1" und "2" sind die geschalteten. Am Bauteil lassen sie sich ändern.
+
+use ecad_core::{Form, PinDef, SymbolArt, SymbolDef};
+
+use crate::bastel::pin_f;
+use crate::symbole::{bogen, pin, symbol};
+
+/// Werkzeug-Leiste "Stromlaufplan" im Reiter Haus: (Symbolname, Anzeigename).
+/// Leitungsschutz, Taster und Klemme kommen aus der Grundbibliothek.
+pub const STROMLAUFPLAN: [(&str, &str); 11] = [
+    ("steckdose_3polig", "Steckdose (L, N, PE)"),
+    ("leuchte_3polig", "Leuchte (L, N, PE)"),
+    ("ausschalter_kontakt", "Ausschalter"),
+    ("serienschalter_kontakt", "Serienschalter"),
+    ("wechselschalter_kontakt", "Wechselschalter"),
+    ("kreuzschalter_kontakt", "Kreuzschalter"),
+    ("taster", "Taster"),
+    ("herd_5polig", "Herd (L1–L3, N, PE)"),
+    ("durchlauferhitzer_4polig", "Durchlauferhitzer (L1–L3, PE)"),
+    ("sicherung", "Sicherung"),
+    ("klemme", "Klemme (Abzweigdose)"),
+];
+
+/// Welches Symbol im Stromlaufplan zu einem Symbol im Grundriss gehört.
+/// Eine Abzweigdose sind dort einzelne Klemmen. `None` = keines (Verteiler).
+pub fn mehrpolig(grundriss: &str) -> Option<&'static str> {
+    Some(match grundriss {
+        "steckdose" | "steckdose_2fach" => "steckdose_3polig",
+        "leuchte" => "leuchte_3polig",
+        "ausschalter" => "ausschalter_kontakt",
+        "serienschalter" => "serienschalter_kontakt",
+        "wechselschalter" => "wechselschalter_kontakt",
+        "kreuzschalter" => "kreuzschalter_kontakt",
+        "taster_haus" => "taster",
+        "herd" => "herd_5polig",
+        "durchlauferhitzer" => "durchlauferhitzer_4polig",
+        "abzweigdose" => "klemme",
+        _ => return None,
+    })
+}
+
+/// Umgekehrt: welches Symbol im Grundriss zu einem Symbol im Stromlaufplan passt.
+pub fn einpolig(stromlaufplan: &str) -> Option<&'static str> {
+    Some(match stromlaufplan {
+        "steckdose_3polig" => "steckdose",
+        "leuchte_3polig" | "lampe" => "leuchte",
+        "ausschalter_kontakt" => "ausschalter",
+        "serienschalter_kontakt" => "serienschalter",
+        "wechselschalter_kontakt" => "wechselschalter",
+        "kreuzschalter_kontakt" => "kreuzschalter",
+        "taster" => "taster_haus",
+        "herd_5polig" => "herd",
+        "durchlauferhitzer_4polig" => "durchlauferhitzer",
+        "klemme" => "abzweigdose",
+        _ => return None,
+    })
+}
+
+/// Senkrechter Strich vom Anschluss (y = ±5) bis `y`.
+fn strich(x: f64, y: f64) -> Form {
+    Form::linie_mm(&[(x, 5.0 * y.signum()), (x, y)])
+}
+
+/// Rastende Betätigung von Hand: Strich mit Zacken nach links, am Ende ein
+/// Querstrich. `rechts` = zur anderen Seite.
+fn betaetiger(ab: f64, rechts: bool) -> Vec<Form> {
+    let r = if rechts { 1.0 } else { -1.0 };
+    let ende = ab + 4.0 * r;
+    vec![
+        Form::linie_mm(&[
+            (ab, 0.0),
+            (ab + 1.5 * r, 0.0),
+            (ab + 2.0 * r, 0.9),
+            (ab + 2.5 * r, 0.0),
+            (ende, 0.0),
+        ]),
+        Form::linie_mm(&[(ende, -1.25), (ende, 1.25)]),
+    ]
+}
+
+/// Schließer-Zunge: Drehpunkt unten bei x, oben offen.
+fn zunge(x: f64) -> Form {
+    Form::linie_mm(&[(x, 5.0), (x, 2.5), (x - 2.25, -2.0)])
+}
+
+/// Kasten mit Zuleitungen, für Verbraucher mit mehreren Anschlüssen.
+fn kasten(halbe_breite: f64, oben: &[f64], unten: &[f64]) -> Vec<Form> {
+    let mut g = vec![Form::rechteck_mm(
+        (-halbe_breite, -2.0),
+        (halbe_breite, 2.0),
+    )];
+    g.extend(oben.iter().map(|x| strich(*x, -2.0)));
+    g.extend(unten.iter().map(|x| strich(*x, 2.0)));
+    g
+}
+
+/// Gestrichelte Linie als kurze Stücke.
+fn gestrichelt(a: (f64, f64), b: (f64, f64)) -> Vec<Form> {
+    let stuecke = 5;
+    let punkt = |t: f64| (a.0 + (b.0 - a.0) * t, a.1 + (b.1 - a.1) * t);
+    (0..stuecke)
+        .map(|i| {
+            let t = |n: f64| (i as f64 + n) / (stuecke as f64 - 0.4);
+            Form::linie_mm(&[punkt(t(0.0)), punkt(t(0.6))])
+        })
+        .collect()
+}
+
+/// Die eigenen Symbole dieser Leiste (ohne die aus der Grundbibliothek).
+pub fn stromlaufplan_symbole() -> Vec<SymbolDef> {
+    let d = 2.5 * std::f64::consts::FRAC_1_SQRT_2;
+    let mut ausschalter = symbol(
+        "ausschalter_kontakt",
+        "S",
+        vec![pin("L", 0, -5), pin("1", 0, 5)],
+        {
+            let mut g = vec![strich(0.0, -2.5), zunge(0.0)];
+            g.extend(betaetiger(-1.25, false));
+            g
+        },
+    );
+    ausschalter.art = SymbolArt::Schliesser;
+    vec![
+        symbol(
+            "steckdose_3polig",
+            "X",
+            vec![pin("L", 0, -5), pin_2_5("N", false), pin_2_5("PE", true)],
+            {
+                let mut g = kasten(5.0, &[0.0], &[-2.5, 2.5]);
+                // Kleines Steckdosen-Zeichen wie im Grundriss
+                g.push(bogen((0.0, 0.9), 1.9, 180.0, 360.0));
+                g.push(Form::linie_mm(&[(-1.9, 0.9), (1.9, 0.9)]));
+                g.push(Form::linie_mm(&[(-1.4, -1.0), (1.4, -1.0)]));
+                g
+            },
+        ),
+        symbol(
+            "leuchte_3polig",
+            "E",
+            vec![pin("L", 0, -5), pin("N", 0, 5), pin("PE", 5, 5)],
+            vec![
+                strich(0.0, -2.5),
+                Form::kreis_mm((0.0, 0.0), 2.5),
+                Form::linie_mm(&[(-d, -d), (d, d)]),
+                Form::linie_mm(&[(-d, d), (d, -d)]),
+                strich(0.0, 2.5),
+                // Schutzleiter am Gehäuse
+                Form::linie_mm(&[(2.5, 0.0), (5.0, 0.0), (5.0, 5.0)]),
+            ],
+        ),
+        ausschalter,
+        // Zwei Schließer mit gemeinsamer Zuleitung, jeder mit eigener Wippe
+        symbol(
+            "serienschalter_kontakt",
+            "S",
+            vec![
+                pin_f("L", 0.0, -7.5),
+                pin_2_5("1", false),
+                pin_2_5("2", true),
+            ],
+            {
+                let mut g = vec![
+                    Form::linie_mm(&[(0.0, -7.5), (0.0, -3.75)]),
+                    Form::linie_mm(&[(-2.5, -2.5), (-2.5, -3.75), (2.5, -3.75), (2.5, -2.5)]),
+                    zunge(-2.5),
+                    zunge(2.5),
+                ];
+                g.extend(betaetiger(-3.6, false));
+                g.extend(betaetiger(1.25, true));
+                g
+            },
+        ),
+        // Umschalter: liegt in Ruhe an "1"
+        symbol(
+            "wechselschalter_kontakt",
+            "S",
+            vec![pin("L", 0, -5), pin_2_5("1", false), pin_2_5("2", true)],
+            {
+                let mut g = vec![
+                    Form::linie_mm(&[(0.0, -5.0), (0.0, -2.5), (-2.1, 2.7)]),
+                    Form::linie_mm(&[(-2.5, 5.0), (-2.5, 2.25), (-1.0, 2.25)]),
+                    strich(2.5, 2.25),
+                ];
+                g.extend(betaetiger(-1.0, false));
+                g
+            },
+        ),
+        // Zwei Umschalter mit gekreuzten Leitungen: durchgezogen = Ruhe,
+        // gestrichelt = betätigt
+        symbol(
+            "kreuzschalter_kontakt",
+            "S",
+            vec![
+                pin_f("1", -2.5, -5.0),
+                pin_f("2", 2.5, -5.0),
+                pin_2_5("3", false),
+                pin_2_5("4", true),
+            ],
+            {
+                let mut g = Vec::new();
+                for x in [-2.5, 2.5] {
+                    g.push(strich(x, -2.5));
+                    g.push(strich(x, 2.5));
+                    g.push(Form::linie_mm(&[(x, -2.0), (x, 2.0)]));
+                }
+                g.extend(gestrichelt((-2.1, -2.1), (2.1, 2.1)));
+                g.extend(gestrichelt((2.1, -2.1), (-2.1, 2.1)));
+                for (x, y) in [(-2.5, -2.5), (2.5, -2.5), (-2.5, 2.5), (2.5, 2.5)] {
+                    g.push(Form::kreis_mm((x, y), 0.5));
+                }
+                g.extend(betaetiger(-2.5, false));
+                g
+            },
+        ),
+        symbol(
+            "herd_5polig",
+            "E",
+            vec![
+                pin("L1", -5, -5),
+                pin("L2", 0, -5),
+                pin("L3", 5, -5),
+                pin_2_5("N", false),
+                pin_2_5("PE", true),
+            ],
+            {
+                let mut g = kasten(7.5, &[-5.0, 0.0, 5.0], &[-2.5, 2.5]);
+                g.push(Form::kreis_mm((-2.0, 0.0), 1.25));
+                g.push(Form::kreis_mm((2.0, 0.0), 1.25));
+                g
+            },
+        ),
+        symbol(
+            "durchlauferhitzer_4polig",
+            "E",
+            vec![
+                pin("L1", -5, -5),
+                pin("L2", 0, -5),
+                pin("L3", 5, -5),
+                pin("PE", 0, 5),
+            ],
+            {
+                let mut g = kasten(7.5, &[-5.0, 0.0, 5.0], &[0.0]);
+                g.push(Form::text_mm((0.0, 0.0), "DLE", 2.5));
+                g
+            },
+        ),
+    ]
+}
+
+/// Anschluss unten links oder rechts, 2,5 mm neben der Mitte.
+fn pin_2_5(nummer: &str, rechts: bool) -> PinDef {
+    pin_f(nummer, if rechts { 2.5 } else { -2.5 }, 5.0)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::symbole::{PALETTE, installationssymbole};
+
+    #[test]
+    fn leiste_enthaelt_alle_eigenen_symbole() {
+        let grund = ecad_lib::grundsymbole();
+        for s in stromlaufplan_symbole() {
+            assert!(
+                STROMLAUFPLAN.iter().any(|(n, _)| *n == s.name),
+                "{}",
+                s.name
+            );
+            assert!(!grund.iter().any(|g| g.name == s.name), "{}", s.name);
+            assert!(!s.einpolig, "{}", s.name);
+        }
+        for (name, _) in STROMLAUFPLAN {
+            let eigene = stromlaufplan_symbole();
+            let da = eigene.iter().chain(&grund).any(|s| s.name == name);
+            assert!(da, "{name} fehlt");
+        }
+    }
+
+    #[test]
+    fn anschluesse_liegen_im_raster_und_an_einer_linie() {
+        let raster = ecad_core::Laenge::mm_f(2.5);
+        for s in stromlaufplan_symbole() {
+            for p in &s.pins {
+                let ort = format!("{}:{}", s.name, p.nummer);
+                assert_eq!(p.position.auf_raster(raster), p.position, "{ort}");
+                let beruehrt = s.grafik.iter().any(|f| match f {
+                    Form::Linie { punkte } => {
+                        punkte.first() == Some(&p.position) || punkte.last() == Some(&p.position)
+                    }
+                    _ => false,
+                });
+                assert!(beruehrt, "{ort} hat keine Anschlusslinie");
+            }
+        }
+    }
+
+    #[test]
+    fn jedes_grundriss_symbol_hat_ein_gegenstueck() {
+        let anzahl = |liste: &[SymbolDef], name: &str| {
+            let s = liste.iter().find(|s| s.name == name);
+            s.map(|s| s.pins.len()).unwrap_or_default()
+        };
+        let mut alle = stromlaufplan_symbole();
+        alle.extend(ecad_lib::grundsymbole());
+        for (name, _) in PALETTE {
+            let Some(partner) = mehrpolig(name) else {
+                assert_eq!(name, "verteiler");
+                continue;
+            };
+            assert!(anzahl(&alle, partner) >= 2, "{name}: {partner}");
+            // Und wieder zurück (2-fach-Steckdose wird zur einfachen)
+            let zurueck = einpolig(partner).unwrap();
+            assert_eq!(
+                anzahl(&installationssymbole(), zurueck),
+                if zurueck == "abzweigdose" { 4 } else { 1 }
+            );
+            assert!(name.starts_with(zurueck), "{name}: {zurueck}");
+        }
+    }
+}

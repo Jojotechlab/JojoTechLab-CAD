@@ -117,12 +117,16 @@ impl Projekt {
         })
     }
 
-    /// Alle Anschlussnummern eines Geräts, ohne das Teil `ohne`.
+    /// Alle Anschlussnummern eines Geräts, ohne das Teil `ohne` und nur aus
+    /// dessen Ansicht (Grundriss oder Stromlaufplan).
     fn nummern_am_geraet(&self, kennzeichen: &str, ohne: Id) -> BTreeSet<&str> {
+        let teil = self.bauteil_nach_id(ohne);
+        let einpolig = teil.is_some_and(|t| self.ist_einpolig(t));
         self.blaetter
             .iter()
             .flat_map(|b| &b.bauteile)
             .filter(|t| t.id != ohne && t.kennzeichen == kennzeichen && !self.ist_unterbrechung(t))
+            .filter(|t| self.ist_einpolig(t) == einpolig)
             .flat_map(|t| self.pins_von(t))
             .collect()
     }

@@ -12,7 +12,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use serde::{Deserialize, Serialize};
 
 use crate::geometrie::{Laenge, Lage, Punkt};
-use crate::modell::{Bauteil, Fehler, Id, Leitung, Projekt, SymbolArt, SymbolDef};
+use crate::modell::{Bauteil, Fehler, Id, Leitung, Projekt, SymbolArt, SymbolDef, geraet_von};
 use crate::potenziale::{Potenzial, Schiene};
 use crate::texte::Textfeld;
 
@@ -229,7 +229,7 @@ impl Projekt {
 
     /// Altes Gerät → freies Kennzeichen, z. B. "-K1" → "-K4".
     fn neue_namen(&self, teil: &Teilplan) -> BTreeMap<String, String> {
-        let geraet = |k: &str| k.split(':').next().unwrap_or(k).to_string();
+        let geraet = |k: &str| geraet_von(k).to_string();
         let mut vergeben: BTreeSet<String> = self
             .blaetter
             .iter()
@@ -266,17 +266,27 @@ impl Projekt {
         if !teil.ausgeschnitten {
             return false;
         }
-        let gehoert = |t: &&Bauteil| t.kennzeichen.split(':').next() == Some(geraet);
+        let gehoert = |t: &&Bauteil| geraet_von(&t.kennzeichen) == geraet;
         let klemme = |k: &str| k.contains(':');
         let im_plan: Vec<&Bauteil> = self.alle_bauteile().filter(gehoert).collect();
-        let belegt: BTreeSet<&str> = im_plan.iter().flat_map(|t| self.pins_von(t)).collect();
+        // Grundriss (einpolig) und Stromlaufplan haben eigene Anschlüsse
+        let belegt: BTreeSet<(bool, &str)> = im_plan
+            .iter()
+            .flat_map(|t| {
+                self.pins_von(t)
+                    .into_iter()
+                    .map(|p| (self.ist_einpolig(t), p))
+            })
+            .collect();
         teil.bauteile.iter().filter(gehoert).all(|t| {
             if klemme(&t.kennzeichen) {
                 return !im_plan.iter().any(|x| x.kennzeichen == t.kennzeichen);
             }
-            let pins = teil.symbole.get(&t.symbol).map(|s| s.pins.as_slice());
-            let mut pins = pins.unwrap_or_default().iter();
-            !pins.any(|p| belegt.contains(t.pin_nummer(p)))
+            let Some(s) = teil.symbole.get(&t.symbol) else {
+                return true;
+            };
+            let mut pins = s.pins.iter();
+            !pins.any(|p| belegt.contains(&(s.einpolig, t.pin_nummer(p))))
         })
     }
 

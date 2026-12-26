@@ -8,28 +8,35 @@ pub mod bastel;
 pub mod nennstrom;
 pub mod pruefregeln;
 pub mod raeume;
+pub mod stromlaufplan;
 pub mod symbole;
 mod tabelle;
 pub mod verteiler;
 
 use ecad_core::{Fehler, Id, Lage, Projekt, Punkt, Stromkreis};
+pub use stromlaufplan::STROMLAUFPLAN;
 pub use symbole::{PALETTE, installationssymbole};
 
 /// Name des Crates, für Diagnose und Versionsanzeige.
 pub const NAME: &str = env!("CARGO_PKG_NAME");
 
-/// Symbol ohne Anschlussnummern zeichnen? (Haus-Symbole sind einpolig,
+/// Symbol ohne Anschlussnummern zeichnen? (Im Grundriss sind die Symbole einpolig,
 /// Nummern wirken dort unruhig; Bastel-Symbole außer Transistoren.)
 pub fn ohne_anschlussnummern(symbol: &str) -> bool {
     PALETTE.iter().any(|(n, _)| *n == symbol) || bastel::ohne_nummern(symbol)
 }
 
-/// Installations- und Bastel-Symbole ins Projekt holen (vorhandene Namen bleiben unverändert).
+/// Alle eigenen Symbole des Moduls: Grundriss, Stromlaufplan, Bastel.
+pub fn haussymbole() -> Vec<ecad_core::SymbolDef> {
+    let mut alle = installationssymbole();
+    alle.extend(stromlaufplan::stromlaufplan_symbole());
+    alle.extend(bastel::bastelsymbole());
+    alle
+}
+
+/// Alle Haus-Symbole ins Projekt holen (vorhandene Namen bleiben unverändert).
 pub fn symbole_hinzufuegen(projekt: &mut Projekt) {
-    for s in installationssymbole()
-        .into_iter()
-        .chain(bastel::bastelsymbole())
-    {
+    for s in haussymbole() {
         if !projekt.symbole.contains_key(&s.name) {
             // Name ist frei, daher kann das nicht fehlschlagen
             let _ = projekt.symbol_hinzufuegen(s);

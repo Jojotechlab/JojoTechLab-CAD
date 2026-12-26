@@ -47,7 +47,7 @@ const MEINE: &str = "Meine Symbole (alle Projekte)";
 type Symbole = &'static [(&'static str, &'static str)];
 
 /// Gruppen der Symbol-Liste: (Modul, Titel, Symbole).
-fn symbol_gruppen() -> [(Modul, &'static str, Symbole); 4] {
+fn symbol_gruppen() -> [(Modul, &'static str, Symbole); 5] {
     [
         (Modul::Schaltschrank, "Steuerung", &modul_schrank::STEUERUNG),
         (
@@ -55,7 +55,12 @@ fn symbol_gruppen() -> [(Modul, &'static str, Symbole); 4] {
             "Hauptstrom",
             &modul_schrank::HAUPTSTROM,
         ),
-        (Modul::Haus, "Haus", &modul_haus::PALETTE),
+        (Modul::Haus, "Haus: Grundriss", &modul_haus::PALETTE),
+        (
+            Modul::Haus,
+            "Haus: Stromlaufplan",
+            &modul_haus::STROMLAUFPLAN,
+        ),
         (Modul::Haus, "Bastel", &modul_haus::bastel::BASTEL),
     ]
 }

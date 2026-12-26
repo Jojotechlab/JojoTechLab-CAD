@@ -9,10 +9,15 @@
 //! Nur ein Lernwerkzeug und stark vereinfacht: keine Ströme, keine Reihenschaltung
 //! von Lampen, SPS-Ausgänge schalten nicht. Ersetzt keine Prüfung!
 
+mod symbole;
+
 use std::collections::{BTreeMap, BTreeSet};
 
 use ecad_core::schnell::SchnellMap;
-use ecad_core::{Id, Netzliste, Projekt, SymbolArt};
+use ecad_core::{Geraete, Id, Netzliste, Projekt, SymbolArt};
+
+pub use symbole::geraet_bei;
+use symbole::{ist_schalter, stellungen, verbraucher, zweite_wippe};
 
 /// So lange braucht ein Zeitrelais, bis seine Kontakte schalten.
 pub const ZEIT_SEKUNDEN: f64 = 3.0;
@@ -64,13 +69,6 @@ pub enum Bedienung {
     Schalter,
 }
 
-fn ist_schalter(symbol: &str) -> bool {
-    matches!(
-        symbol,
-        "ls_1polig" | "ls_3polig" | "sicherung" | "hauptschalter" | "motorschutz"
-    )
-}
-
 #[derive(Debug, Clone, Copy, PartialEq)]
 enum Antrieb {
     Hand(Bedienung),
@@ -81,7 +79,8 @@ enum Antrieb {
 #[derive(Debug, Clone, Copy, PartialEq)]
 enum LastArt {
     Spule,
-    Einfach,
+    /// Text, wenn Spannung da ist
+    Einfach(&'static str),
     /// Pins 0–2 = U1 V1 W1, 3–5 = U2 V2 W2 (falls vorhanden)
     Motor,
 }
@@ -91,6 +90,8 @@ struct Kontakt {
     geraet: usize,
     oeffner: bool,
     paare: Vec<(usize, usize)>,
+    /// Geschlossen als "betätigt" anzeigen? (Umschalter sind in Ruhe auch verbunden)
+    zeigen: bool,
 }
 
 struct Last {
@@ -111,6 +112,8 @@ pub struct Schaltung {
     kontakte: Vec<Kontakt>,
     lasten: Vec<Last>,
     geraete: Vec<(String, Antrieb)>,
+    /// Teil im Stromlaufplan → das gleiche Gerät im Grundriss
+    grundriss: Vec<(Id, Id)>,
 }
 
 /// Einfaches Union-Find.
@@ -148,6 +151,7 @@ impl Schaltung {
             kontakte: Vec::new(),
             lasten: Vec::new(),
             geraete: Vec::new(),
+            grundriss: Vec::new(),
         };
         let teile = || projekt.blaetter.iter().flat_map(|b| &b.bauteile);
         let art = |t: &ecad_core::Bauteil| {
@@ -181,6 +185,14 @@ impl Schaltung {
             };
             if rang(&neu) > rang(&s.geraete[i].1) {
                 s.geraete[i].1 = neu;
+            }
+            if stellungen(&t.symbol).iter().any(|x| x.zweite) {
+                nummer
+                    .entry(zweite_wippe(&t.kennzeichen))
+                    .or_insert_with_key(|name| {
+                        s.geraete.push((name.clone(), neu));
+                        s.geraete.len() - 1
+                    });
             }
         }
         for (blatt, liste) in projekt.blaetter.iter().zip(netze) {
@@ -232,6 +244,7 @@ impl Schaltung {
                             geraet,
                             oeffner: a == SymbolArt::Oeffner,
                             paare: paare(),
+                            zeigen: true,
                         });
                     }
                     (SymbolArt::Spule, _, Some(geraet)) => s.lasten.push(Last {
@@ -253,21 +266,52 @@ impl Schaltung {
                             knoten,
                         });
                     }
-                    (_, "lampe" | "meldeleuchte" | "hupe" | "led", Some(geraet)) => {
-                        s.lasten.push(Last {
-                            teil: t.id,
-                            geraet,
-                            art: LastArt::Einfach,
-                            knoten: k,
-                        });
+                    (_, sym, Some(geraet)) => {
+                        if let Some((text, anschluesse)) = verbraucher(sym) {
+                            s.lasten.push(Last {
+                                teil: t.id,
+                                geraet,
+                                art: LastArt::Einfach(text),
+                                knoten: anschluesse.map(|i| k.get(i).copied().flatten()).into(),
+                            });
+                        }
+                        for st in stellungen(sym) {
+                            let zweite = nummer.get(&zweite_wippe(&t.kennzeichen));
+                            let knoten = |i: usize| k.get(i).copied().flatten();
+                            s.kontakte.push(Kontakt {
+                                teil: t.id,
+                                geraet: zweite.copied().filter(|_| st.zweite).unwrap_or(geraet),
+                                oeffner: !st.betaetigt,
+                                paare: knoten(st.paar.0)
+                                    .zip(knoten(st.paar.1))
+                                    .into_iter()
+                                    .collect(),
+                                zeigen: st.betaetigt,
+                            });
+                        }
                     }
                     _ => {}
                 }
             }
         }
+        // Der Grundriss zeigt mit, was im Stromlaufplan passiert
+        let geraete = Geraete::neu(projekt);
+        let teile = s.kontakte.iter().map(|k| k.teil);
+        for id in teile.chain(s.lasten.iter().map(|l| l.teil)) {
+            let dort = geraete.gegenstuecke(id).iter();
+            s.grundriss.extend(dort.map(|(_, t)| (id, t.id)));
+        }
         s.quellen = quellen;
         s.fest = fest;
         s
+    }
+
+    /// Alle Geräte, die man von Hand bedienen kann.
+    pub fn bedienbar(&self) -> BTreeMap<&str, Bedienung> {
+        let namen = self.geraete.iter().map(|(name, _)| name.as_str());
+        namen
+            .filter_map(|n| Some((n, self.bedienung(n)?)))
+            .collect()
     }
 
     /// Wie bedient man dieses Gerät? `None` = nicht von Hand.
@@ -331,7 +375,9 @@ impl Schaltung {
         self.fest.iter().for_each(|(a, b)| verbinden(*a, *b));
         for k in &self.kontakte {
             if self.betaetigt(k.geraet, z) != k.oeffner {
-                bild.geschlossen.insert(k.teil);
+                if k.zeigen {
+                    bild.geschlossen.insert(k.teil);
+                }
                 k.paare.iter().for_each(|(a, b)| verbinden(*a, *b));
             }
         }
@@ -364,15 +410,22 @@ impl Schaltung {
             bild.leitungen.insert(*id, art);
         }
         for l in &self.lasten {
+            let (a, b) = (pot(l.knoten[0]), pot(l.knoten.get(1).copied().flatten()));
             let text = match l.art {
                 LastArt::Motor => motor(&l.knoten, &gruppe, &pot),
-                _ => {
-                    let (a, b) = (pot(l.knoten[0]), pot(l.knoten.get(1).copied().flatten()));
-                    an(a, b).then(|| "an".to_string())
-                }
+                LastArt::Einfach(text) => an(a, b).then(|| text.to_string()),
+                LastArt::Spule => an(a, b).then(|| "an".to_string()),
             };
             if let Some(t) = text {
                 bild.an.insert(l.teil, t);
+            }
+        }
+        for (teil, grundriss) in &self.grundriss {
+            if let Some(text) = bild.an.get(teil).cloned() {
+                bild.an.insert(*grundriss, text);
+            }
+            if bild.geschlossen.contains(teil) {
+                bild.geschlossen.insert(*grundriss);
             }
         }
         bild.zeit_laeuft = z.angezogen.iter().any(|(k, t)| {
@@ -427,3 +480,5 @@ fn motor<'a>(
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tests_haus;

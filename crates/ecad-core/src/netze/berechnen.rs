@@ -59,16 +59,44 @@ fn anschluss((kennzeichen, pin): Pin) -> Anschluss {
     }
 }
 
+/// So heißt der Anschluss im Grundriss, wenn seine Nummer schon vergeben ist.
+const GANZE_LEITUNG: &str = "Leitung";
+
+/// Grundriss und Stromlaufplan auf einem Blatt: "-S3:1" meint dann den Kontakt.
+/// Am einpoligen Symbol ist es die ganze Leitung, also "-S3:Leitung".
+fn einpolige_benennen(pins: &mut [(Pin, Punkt)], einpolige: &[usize]) {
+    if einpolige.is_empty() || einpolige.len() == pins.len() {
+        return;
+    }
+    let mehrpolig: SchnellSet<Pin> = pins
+        .iter()
+        .enumerate()
+        .filter(|(i, _)| einpolige.binary_search(i).is_err())
+        .map(|(_, (pin, _))| *pin)
+        .collect();
+    for &i in einpolige {
+        let (kennzeichen, _) = pins[i].0;
+        if mehrpolig.contains(&pins[i].0) {
+            pins[i].0 = (kennzeichen, GANZE_LEITUNG);
+        }
+    }
+}
+
 pub(super) fn berechnen(projekt: &Projekt, blatt: &Blatt) -> Netzliste {
     // Knoten 0..L = Leitungen, danach die Pins.
     let leitungen = &blatt.leitungen;
     let mut pins: Vec<(Pin, Punkt)> = Vec::new();
     // Unterbrechungspunkte: Pin-Index → Name (verbindet wie ein Potenzial)
     let mut unterbrechungen: Vec<(usize, &str)> = Vec::new();
+    // Pins im Grundriss (einpolig), falls es welche gibt
+    let mut einpolige: Vec<usize> = Vec::new();
     for teil in &blatt.bauteile {
         if let Some(symbol) = projekt.symbole.get(&teil.symbol) {
             if symbol.art == SymbolArt::Unterbrechung {
                 unterbrechungen.push((pins.len(), teil.kennzeichen.as_str()));
+            }
+            if symbol.einpolig {
+                einpolige.extend(pins.len()..pins.len() + symbol.pins.len());
             }
             for pin in &symbol.pins {
                 let anschluss = (teil.kennzeichen.as_str(), teil.pin_nummer(pin));
@@ -76,6 +104,7 @@ pub(super) fn berechnen(projekt: &Projekt, blatt: &Blatt) -> Netzliste {
             }
         }
     }
+    einpolige_benennen(&mut pins, &einpolige);
     let schienen = &blatt.schienen;
     let s = schienen.len();
     // Ab hier: Pins beginnen bei Knoten l + s.

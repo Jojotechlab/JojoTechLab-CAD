@@ -384,6 +384,7 @@ fn symbol_umwandeln(
             lizenz: lizenz.to_string(),
         }),
         verbunden: Vec::new(),
+        einpolig: false,
     })
 }
 

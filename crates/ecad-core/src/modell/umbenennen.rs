@@ -5,11 +5,6 @@ use std::collections::BTreeMap;
 
 use super::*;
 
-/// "-X1:3" → "-X1"
-fn geraet(kennzeichen: &str) -> &str {
-    kennzeichen.split(':').next().unwrap_or(kennzeichen)
-}
-
 impl Projekt {
     /// Kennzeichen ändern, z. B. Kontakt "-K2" → "-K1" (gehört dann zum Schütz -K1).
     pub fn kennzeichen_aendern(&mut self, id: Id, neu: &str) -> Result<(), Fehler> {
@@ -26,18 +21,20 @@ impl Projekt {
         }
         let alt = teil.kennzeichen.clone();
         let pins = self.pins_von(teil);
-        // Prüfen gegen alle ANDEREN Teile mit dem neuen Kennzeichen
+        let einpolig = self.ist_einpolig(teil);
+        // Prüfen gegen alle ANDEREN Teile mit dem neuen Kennzeichen (gleiche Ansicht)
         let belegt = self
             .blaetter
             .iter()
             .flat_map(|b| &b.bauteile)
-            .filter(|t| t.id != id && t.kennzeichen == neu)
+            .filter(|t| t.id != id && t.kennzeichen == neu && self.ist_einpolig(t) == einpolig)
             .any(|t| self.pins_von(t).iter().any(|p| pins.contains(p)));
         if belegt {
             return Err(Fehler::KennzeichenDoppelt(neu.to_string()));
         }
         self.bauteil_mut(id)?.kennzeichen = neu.to_string();
         self.einzeln_mitnehmen(&alt, neu);
+        self.stromkreis_angleichen(id);
         Ok(())
     }
 
@@ -46,7 +43,7 @@ impl Projekt {
     fn einzeln_mitnehmen(&mut self, alt: &str, neu: &str) {
         let teile = || self.blaetter.iter().flat_map(|b| &b.bauteile);
         let alt_da = teile().any(|t| t.kennzeichen == alt);
-        let geraet_da = teile().any(|t| geraet(&t.kennzeichen) == geraet(alt));
+        let geraet_da = teile().any(|t| geraet_von(&t.kennzeichen) == geraet_von(alt));
         // Neuer Name ist schon eingebaut: Teil kommt zu einem vorhandenen Gerät
         let neu_eingebaut = self.platten.iter().any(|p| p.einbau(neu).is_some())
             || self.platine.as_ref().is_some_and(|p| p.teil(neu).is_some());
@@ -55,8 +52,8 @@ impl Projekt {
         }
         if !geraet_da {
             self.kabel_umbenennen(&BTreeMap::from([(
-                geraet(alt).to_string(),
-                geraet(neu).to_string(),
+                geraet_von(alt).to_string(),
+                geraet_von(neu).to_string(),
             )]));
         }
     }

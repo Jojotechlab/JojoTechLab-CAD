@@ -113,14 +113,22 @@ impl Projekt {
         Ok(())
     }
 
-    /// Bauteil einem Stromkreis zuordnen (`None` = keinem).
+    /// Bauteil einem Stromkreis zuordnen (`None` = keinem). Das gleiche Gerät in
+    /// der anderen Ansicht geht mit, außer es hat dort bewusst einen anderen.
     pub fn stromkreis_zuordnen(&mut self, id: Id, kreis: Option<&str>) -> Result<(), Fehler> {
         if let Some(k) = kreis
             && self.stromkreis(k).is_none()
         {
             return Err(Fehler::StromkreisUnbekannt(k.to_string()));
         }
-        self.bauteil_mut(id)?.stromkreis = kreis.map(str::to_string);
+        let neu = kreis.map(str::to_string);
+        let alt = std::mem::replace(&mut self.bauteil_mut(id)?.stromkreis, neu.clone());
+        for id in self.gleicher_stromkreis(id) {
+            let t = self.bauteil_mut(id)?;
+            if t.stromkreis.is_none() || t.stromkreis == alt {
+                t.stromkreis = neu.clone();
+            }
+        }
         Ok(())
     }
 

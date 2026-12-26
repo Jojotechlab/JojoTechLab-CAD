@@ -59,12 +59,14 @@ impl Projekt {
 
     /// Ist ein Pin dieses Kennzeichens schon vergeben? Ein Gerät (z. B. Schütz -K1)
     /// darf mehrere Teile haben (Spule A1/A2, Kontakt 13/14), aber jeder
-    /// Anschluss darf nur einmal vorkommen.
-    fn anschluss_belegt(&self, kennzeichen: &str, pins: &[&str]) -> bool {
+    /// Anschluss darf nur einmal vorkommen. Grundriss (einpolig) und Stromlaufplan
+    /// zählen getrennt.
+    fn anschluss_belegt(&self, kennzeichen: &str, einpolig: bool, pins: &[&str]) -> bool {
         self.blaetter
             .iter()
             .flat_map(|b| &b.bauteile)
             .filter(|t| t.kennzeichen == kennzeichen && !self.ist_unterbrechung(t))
+            .filter(|t| self.ist_einpolig(t) == einpolig)
             .any(|t| self.pins_von(t).iter().any(|p| pins.contains(p)))
     }
 
@@ -77,7 +79,8 @@ impl Projekt {
     }
 
     /// Symbol auf ein Blatt setzen. Gleiches Kennzeichen ist erlaubt (Geräteteile),
-    /// solange sich die Anschlüsse nicht überschneiden.
+    /// solange sich die Anschlüsse nicht überschneiden. Steht das Gerät schon in der
+    /// anderen Ansicht (Grundriss oder Stromlaufplan), gilt dessen Stromkreis.
     pub fn bauteil_setzen(
         &mut self,
         blatt: Id,
@@ -96,7 +99,8 @@ impl Projekt {
             .collect();
         // Unterbrechungspunkte dürfen ihren Namen mehrfach haben
         let mehrfach = self.symbole[symbol].art == SymbolArt::Unterbrechung;
-        if !mehrfach && self.anschluss_belegt(&kennzeichen, &pins) {
+        let einpolig = self.symbole[symbol].einpolig;
+        if !mehrfach && self.anschluss_belegt(&kennzeichen, einpolig, &pins) {
             return Err(Fehler::KennzeichenDoppelt(kennzeichen));
         }
         self.blatt_mut(blatt)?;
@@ -114,6 +118,7 @@ impl Projekt {
             anhaenge: Vec::new(),
             anschluesse: Default::default(),
         });
+        self.stromkreis_angleichen(id);
         Ok(id)
     }
 
@@ -225,7 +230,7 @@ impl Projekt {
             .blaetter
             .iter()
             .flat_map(|b| &b.bauteile)
-            .map(|t| t.kennzeichen.split(':').next().unwrap_or(""))
+            .map(|t| geraet_von(&t.kennzeichen))
             .collect();
         (1..)
             .map(|n| format!("-{kennbuchstabe}{n}"))

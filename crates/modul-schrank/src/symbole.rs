@@ -38,6 +38,7 @@ fn symbol(
         grafik,
         quelle: None,
         verbunden: Vec::new(),
+        einpolig: false,
     }
 }
 
@@ -451,16 +452,7 @@ mod tests {
             .into_iter()
             .map(|s| s.name)
             .collect();
-        alle.extend(
-            modul_haus::installationssymbole()
-                .into_iter()
-                .map(|s| s.name),
-        );
-        alle.extend(
-            modul_haus::bastel::bastelsymbole()
-                .into_iter()
-                .map(|s| s.name),
-        );
+        alle.extend(modul_haus::haussymbole().into_iter().map(|s| s.name));
         for s in schranksymbole() {
             assert!(!alle.contains(&s.name), "{} gibt es schon", s.name);
             alle.push(s.name);

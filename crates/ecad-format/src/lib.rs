@@ -31,8 +31,21 @@ pub const NAME: &str = env!("CARGO_PKG_NAME");
 /// Kennung am Dateianfang. Bleibt beim alten Programmnamen, damit alle Pläne lesbar bleiben.
 pub const FORMAT_KENNUNG: &str = "elektrocad";
 
-/// Aktuelle Version des Dateiformats. Bei Änderungen am Format erhöhen.
-pub const FORMAT_VERSION: u32 = 1;
+/// Neueste Version des Dateiformats. Bei Änderungen am Format erhöhen.
+/// - 1: erste Version
+/// - 2: Ein Gerät darf im Grundriss und im Stromlaufplan den gleichen Anschluss
+///   haben ("-S3:1"). Ältere Programme halten das für ein doppeltes Kennzeichen.
+pub const FORMAT_VERSION: u32 = 2;
+
+/// Mit welcher Version wird gespeichert? So alt wie möglich: Pläne ohne die
+/// Neuerung kann auch ein älteres Programm öffnen.
+fn version_fuer(projekt: &Projekt) -> u32 {
+    if projekt.anschluss_in_beiden_ansichten() {
+        2
+    } else {
+        1
+    }
+}
 
 /// Übliche Dateiendung.
 pub const DATEIENDUNG: &str = "ecad";
@@ -107,7 +120,7 @@ impl From<serde_json::Error> for LadeFehler {
 pub fn als_text(projekt: &Projekt) -> String {
     let datei = DateiAus {
         format: FORMAT_KENNUNG,
-        version: FORMAT_VERSION,
+        version: version_fuer(projekt),
         projekt,
     };
     let mut text =
@@ -139,7 +152,11 @@ pub fn aus_text(text: &str) -> Result<Projekt, LadeFehler> {
     if kopf.version > FORMAT_VERSION {
         return Err(LadeFehler::ZuNeu(kopf.version));
     }
-    let datei = ganz?;
+    let mut datei = ganz?;
+    // Pläne von früher: Haus-Symbole wissen noch nicht, dass sie einpolig sind
+    for s in datei.projekt.symbole.values_mut() {
+        s.einpolig_nachtragen();
+    }
     let fehler = datei.projekt.pruefen();
     if !fehler.is_empty() {
         return Err(LadeFehler::Inhalt(fehler));
@@ -186,6 +203,7 @@ mod tests {
             grafik: vec![ecad_core::Form::linie_mm(&[(-5.0, 0.0), (5.0, 0.0)])],
             quelle: None,
             verbunden: Vec::new(),
+            einpolig: false,
         })
         .unwrap();
         let blatt = p.blatt_anlegen("Blatt 1");
@@ -254,6 +272,33 @@ mod tests {
         assert_eq!(p.schriftfeld, ecad_core::Schriftfeld::default());
         // Ohne Potenziale: die üblichen (L1 … 24V-) werden ergänzt
         assert_eq!(p.potenziale, ecad_core::Potenzial::standard());
+    }
+
+    #[test]
+    fn grundriss_und_stromlaufplan() {
+        let mut p = beispiel();
+        let mut s = p.symbole["schliesser"].clone();
+        s.name = "ausschalter".into();
+        s.pins.truncate(1);
+        s.pins[0].nummer = "1".into();
+        p.symbol_hinzufuegen(s.clone()).unwrap();
+        (s.name, s.einpolig) = ("kontakt".into(), false);
+        p.symbol_hinzufuegen(s).unwrap();
+        let blatt = p.blaetter[0].id;
+        let lage = Lage::bei(Punkt::mm(60, 20));
+        p.bauteil_setzen(blatt, "ausschalter", "-S3", lage).unwrap();
+        // Alte Datei: Die Angabe "einpolig" fehlt und wird beim Laden ergänzt
+        let text = als_text(&p);
+        assert!(text.contains("\"version\": 1,"));
+        let mut wert: serde_json::Value = serde_json::from_str(&text).unwrap();
+        let symbol = wert["projekt"]["symbole"]["ausschalter"].as_object_mut();
+        assert_eq!(symbol.unwrap().remove("einpolig"), Some(true.into()));
+        assert_eq!(aus_text(&wert.to_string()).unwrap(), p);
+        // "-S3:1" in beiden Ansichten: das können erst Programme ab Version 2
+        p.bauteil_setzen(blatt, "kontakt", "-S3", lage).unwrap();
+        let text = als_text(&p);
+        assert!(text.contains("\"version\": 2,"));
+        assert_eq!(aus_text(&text).unwrap(), p);
     }
 
     #[test]

@@ -62,8 +62,10 @@ impl Projekt {
                 } else {
                     self.pins_von(teil)
                 };
+                // Grundriss und Stromlaufplan haben eigene Anschlüsse
+                let einpolig = self.ist_einpolig(teil);
                 for pin in pins {
-                    if !kennzeichen.insert((teil.kennzeichen.as_str(), pin)) {
+                    if !kennzeichen.insert((teil.kennzeichen.as_str(), einpolig, pin)) {
                         fehler.push(Fehler::KennzeichenDoppelt(teil.kennzeichen.clone()));
                     }
                 }
@@ -84,17 +86,20 @@ impl Projekt {
         fehler
     }
 
-    /// Anschlüsse, die mehrfach vorkommen: (Kennzeichen, Pin).
-    pub(super) fn doppelte_anschluesse(&self) -> std::collections::BTreeSet<(String, String)> {
+    /// Anschlüsse, die mehrfach vorkommen: (Kennzeichen, einpolig, Pin).
+    pub(super) fn doppelte_anschluesse(
+        &self,
+    ) -> std::collections::BTreeSet<(String, bool, String)> {
         let mut gesehen = std::collections::BTreeSet::new();
         let mut doppelt = std::collections::BTreeSet::new();
         for teil in self.blaetter.iter().flat_map(|b| &b.bauteile) {
             if self.ist_unterbrechung(teil) {
                 continue; // gleicher Name mehrfach erlaubt
             }
+            let einpolig = self.ist_einpolig(teil);
             for pin in self.pins_von(teil) {
-                if !gesehen.insert((teil.kennzeichen.as_str(), pin)) {
-                    doppelt.insert((teil.kennzeichen.clone(), pin.to_string()));
+                if !gesehen.insert((teil.kennzeichen.as_str(), einpolig, pin)) {
+                    doppelt.insert((teil.kennzeichen.clone(), einpolig, pin.to_string()));
                 }
             }
         }
