@@ -227,7 +227,11 @@ impl ElektroCadApp {
             if let Some(text) = bild.an.get(&t.id) {
                 maler.rect_filled(r, 4.0, gelb.gamma_multiply(0.35));
                 maler.rect_stroke(r, 4.0, Stroke::new(2.0_f32, gelb), StrokeKind::Outside);
-                let ort = r.center_bottom() + Vec2::new(0.0, 2.0);
+                // Rechts unter dem Kennzeichen steht oft ein Querverweis: darunter schreiben
+                let verweis = self.querverweise.get(&t.id).is_some_and(|v| !v.is_empty());
+                let platz = Laenge::mm(if verweis { 7 } else { 0 });
+                let frei = zu_bild(t.lage.position + Punkt::neu(Laenge(0), platz)).y;
+                let ort = Pos2::new(r.center().x, r.bottom().max(frei) + 2.0);
                 let schrift = FontId::proportional(13.0);
                 let dunkel = self.auf_papier(Color32::from_rgb(150, 90, 0));
                 maler.text(ort, Align2::CENTER_TOP, text, schrift, dunkel);
