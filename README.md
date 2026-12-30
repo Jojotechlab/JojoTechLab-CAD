@@ -28,6 +28,7 @@ Schaltpläne und Platinen in einem Programm. Offline, ohne Konto, in Rust geschr
 - Wert am Bauteil, z. B. „1k“ oder „B16“: steht im Plan unter dem Kennzeichen, zählt in der Stückliste und geht mit nach KiCad
 - Querverweise und Kontaktspiegel automatisch, von Hand änderbar
 - Symbol-Editor und eigene Symbole für alle Projekte
+- Alte Pläne: neue Zeichnungen der Symbole auf Knopfdruck übernehmen, alle Verbindungen bleiben gleich
 - KiCad-Symbole importieren (`.kicad_sym`)
 - Formblatt frei zeichnen, mit Logo und Variablen
 - Symbole aus einer Vorlage, als Kopie oder aus markierten Teilen
@@ -46,7 +47,7 @@ Schaltpläne und Platinen in einem Programm. Offline, ohne Konto, in Rust geschr
 
 ### Haus
 
-- Symbole für Grundriss, Stromlaufplan und Basteln
+- Symbole für Grundriss, Stromlaufplan und Basteln, z. B. FI, LS-Schalter (1- bis 4-polig), Klingel, Bewegungsmelder und Rauchmelder
 - Grundriss und Stromlaufplan verknüpft: gleiches Kennzeichen = gleiches Gerät
   - Querverweise auf beiden Blättern, umbenennen geht in beide Pläne mit
   - Liste: Was fehlt noch? Alles Fehlende auf Knopfdruck einsetzen
@@ -60,6 +61,7 @@ Schaltpläne und Platinen in einem Programm. Offline, ohne Konto, in Rust geschr
 ### Schaltschrank
 
 - Betriebsmittelkennzeichen (Orientierung: IEC 81346)
+- Symbole für Steuerung und Hauptstrom, z. B. Wechsler, Wahlschalter, Näherungsschalter, Magnetventil und Frequenzumrichter
 - Klemmenplan mit Brücken, Kabelplan mit Aderliste, Verdrahtungsliste
 - Klemmen und Kabel aus CSV einlesen
 - SPS-Symbole mit E/A-Liste
