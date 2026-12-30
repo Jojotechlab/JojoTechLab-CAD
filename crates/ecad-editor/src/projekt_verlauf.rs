@@ -10,7 +10,7 @@
 
 use std::sync::Arc;
 
-use ecad_core::{Blatt, Projekt};
+use ecad_core::{Blatt, Id, Projekt};
 
 use crate::Verlauf;
 
@@ -23,8 +23,14 @@ struct Stand {
 }
 
 impl Stand {
-    /// Stand merken. Blätter, die in `nachbar` an gleicher Stelle gleich sind,
-    /// werden geteilt statt kopiert.
+    /// Blatt nach Id: meist an derselben Stelle, nach dem Sortieren woanders.
+    fn blatt(&self, stelle: usize, id: Id) -> Option<&Arc<Blatt>> {
+        let hier = self.blaetter.get(stelle).filter(|b| b.id == id);
+        hier.or_else(|| self.blaetter.iter().find(|b| b.id == id))
+    }
+
+    /// Stand merken. Blätter, die in `nachbar` gleich sind, werden geteilt
+    /// statt kopiert.
     fn neu(projekt: &Projekt, nachbar: Option<&Stand>) -> Stand {
         let mut rest = projekt.clone();
         let blaetter = std::mem::take(&mut rest.blaetter)
@@ -32,7 +38,7 @@ impl Stand {
             .enumerate()
             .map(|(i, blatt)| {
                 nachbar
-                    .and_then(|n| n.blaetter.get(i))
+                    .and_then(|n| n.blatt(i, blatt.id))
                     .filter(|alt| ***alt == blatt)
                     .cloned()
                     .unwrap_or_else(|| Arc::new(blatt))
@@ -41,14 +47,17 @@ impl Stand {
         Stand { rest, blaetter }
     }
 
-    /// Kurztext: Was ist in `neu` anders? Geteilte Blätter sind gleich und
-    /// werden gar nicht erst verglichen.
+    /// Kurztext: Was ist in `neu` anders? Geteilte Blätter sind gleich: Sie
+    /// kommen leer in den Vergleich, nur ihre Reihenfolge zählt noch.
     fn unterschied(&self, neu: &Stand) -> String {
         let nur_eigene = |a: &Stand, b: &Stand| {
             let mut p = a.rest.clone();
             let gleich = |x: &Arc<Blatt>| b.blaetter.iter().any(|y| Arc::ptr_eq(x, y));
-            let eigene = a.blaetter.iter().filter(|x| !gleich(x));
-            p.blaetter = eigene.map(|x| Blatt::clone(x)).collect();
+            let kopie = |x: &Arc<Blatt>| match gleich(x) {
+                true => Blatt::leer(x.id, ""),
+                false => Blatt::clone(x),
+            };
+            p.blaetter = a.blaetter.iter().map(kopie).collect();
             p
         };
         ecad_core::vergleich::kurz(&nur_eigene(self, neu), &nur_eigene(neu, self))
@@ -173,6 +182,12 @@ mod tests {
             .unwrap();
         assert_eq!(v.schritte(&p, 9), ["Text „Hallo“ neu", "Blatt „Neu“ neu"]);
         assert_eq!(v.schritte(&p, 1).len(), 1);
+        v.merken(&p);
+        p.blatt_verschieben(b, 3).unwrap();
+        assert_eq!(v.schritte(&p, 1), ["Reihenfolge der Blätter geändert"]);
+        v.merken(&p);
+        p.blatt_loeschen(b).unwrap();
+        assert!(v.schritte(&p, 1)[0].ends_with("gelöscht"));
     }
 
     #[test]
@@ -193,5 +208,13 @@ mod tests {
             .map(|(a, b)| Arc::ptr_eq(a, b))
             .collect();
         assert_eq!(geteilt, [true, false, true]);
+        // Auch nach dem Sortieren und Löschen
+        let zwei = zwei.clone();
+        p.blatt_verschieben(b, 1).unwrap();
+        p.blatt_loeschen(p.blaetter[2].id).unwrap();
+        v.merken(&p);
+        let drei = v.verlauf.letzter().unwrap();
+        assert!(Arc::ptr_eq(&drei.blaetter[0], &zwei.blaetter[1]));
+        assert!(Arc::ptr_eq(&drei.blaetter[1], &zwei.blaetter[0]));
     }
 }

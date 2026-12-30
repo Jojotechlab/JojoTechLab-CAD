@@ -75,6 +75,9 @@ fn probe_schreibt_bei_keinem_befehl() {
         &["leitungen-beschriften", &plan],
         &["aufbau-auto", &plan],
         &["querverweise-zuruecksetzen", &plan],
+        &["blatt-kopieren", &plan, "2"],
+        &["blatt-verschieben", &plan, "3", "1"],
+        &["blatt-loeschen", &plan, "1"],
     ];
     for f in faelle {
         let mut args = f.to_vec();

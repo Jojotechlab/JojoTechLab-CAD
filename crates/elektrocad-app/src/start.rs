@@ -1,4 +1,5 @@
-//! Start-Einstellungen aus Umgebungsvariablen (für Tests und Screenshots).
+//! Start-Einstellungen aus Umgebungsvariablen (für Tests und Screenshots)
+//! und das Programm-Symbol.
 
 use ecad_core::{Laenge, Punkt};
 use ecad_editor::Ansicht;
@@ -35,9 +36,19 @@ pub(crate) fn fenster_groesse() -> [f32; 2] {
         .unwrap_or([1200.0, 800.0])
 }
 
+/// Programm-Symbol für Titelleiste und Taskleiste.
+pub(crate) fn programm_icon() -> eframe::egui::IconData {
+    eframe::icon_data::from_png_bytes(include_bytes!("../icon/icon.png")).unwrap_or_default()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn programm_icon_laesst_sich_laden() {
+        assert_eq!(programm_icon().width, 256);
+    }
 
     #[test]
     fn start_ansicht_lesen() {

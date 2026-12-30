@@ -166,13 +166,7 @@ impl Projekt {
         let namen = self.neue_namen(&stueck);
         let mut ids = BTreeSet::new();
         for t in stueck.bauteile {
-            let (geraet, rest) = t
-                .kennzeichen
-                .split_at(t.kennzeichen.find(':').unwrap_or(t.kennzeichen.len()));
-            let kennzeichen = match namen.get(geraet) {
-                Some(n) => format!("{n}{rest}"),
-                None => t.kennzeichen.clone(),
-            };
+            let kennzeichen = neues_kennzeichen(&t.kennzeichen, &namen);
             // Erst unter freiem Namen setzen: Das Symbol kann Nummern haben, die an
             // diesem Bauteil anders heißen (13/14 → 23/24)
             let frei = format!("\u{0}{}", self.naechste_id);
@@ -228,7 +222,7 @@ impl Projekt {
     }
 
     /// Altes Gerät → freies Kennzeichen, z. B. "-K1" → "-K4".
-    fn neue_namen(&self, teil: &Teilplan) -> BTreeMap<String, String> {
+    pub(crate) fn neue_namen(&self, teil: &Teilplan) -> BTreeMap<String, String> {
         let geraet = |k: &str| geraet_von(k).to_string();
         let mut vergeben: BTreeSet<String> = self
             .blaetter
@@ -427,8 +421,17 @@ impl Projekt {
     }
 }
 
+/// Kennzeichen mit neuem Gerätenamen: "-X1:3" → "-X4:3".
+pub(crate) fn neues_kennzeichen(alt: &str, namen: &BTreeMap<String, String>) -> String {
+    let geraet = geraet_von(alt);
+    match namen.get(geraet) {
+        Some(neu) => format!("{neu}{}", &alt[geraet.len()..]),
+        None => alt.to_string(),
+    }
+}
+
 /// Kennzeichen in einem Text mit umbenennen: "-K1 schaltet" → "-K4 schaltet".
-fn umbenennen(text: &str, namen: &BTreeMap<String, String>) -> String {
+pub(crate) fn umbenennen(text: &str, namen: &BTreeMap<String, String>) -> String {
     let zum_wort = |c: char| c.is_alphanumeric() || matches!(c, '-' | '+' | '=' | '.');
     let mut neu = String::new();
     let mut rest = text;

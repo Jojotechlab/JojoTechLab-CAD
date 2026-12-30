@@ -198,20 +198,30 @@ impl ElektroCadApp {
     /// Rückgängig (`vor = false`) oder Wiederholen (`vor = true`).
     pub(crate) fn rueckgaengig(&mut self, vor: bool) {
         self.fb_zug_abbrechen();
+        let vorher: Vec<Id> = self.projekt.blaetter.iter().map(|b| b.id).collect();
         let ok = if vor {
             self.verlauf.wiederholen(&mut self.projekt)
         } else {
             self.verlauf.rueckgaengig(&mut self.projekt)
         };
         if ok {
+            // Der Hinweis "Zurück mit Strg+Z" ist erledigt
+            self.datei.meldung.take_if(|m| m.contains("Strg+Z"));
             self.auswahl = None;
             self.gruppe_leeren();
             self.ziehen = None;
             self.fb.leeren();
-            if self.projekt.blatt(self.blatt).is_none()
-                && let Some(b) = self.projekt.blaetter.first()
-            {
-                self.blatt = b.id;
+            // Ein Blatt ist wieder da (z. B. Löschen zurück): zeigen.
+            // Das gezeigte ist weg: Blatt 1 zeigen.
+            let mut blaetter = self.projekt.blaetter.iter().map(|b| b.id);
+            let ziel = match blaetter.clone().find(|id| !vorher.contains(id)) {
+                None if self.projekt.blatt(self.blatt).is_none() => blaetter.next(),
+                wieder => wieder,
+            };
+            if let Some(id) = ziel {
+                self.eingepasst &=
+                    self.projekt.format_von(id) == self.projekt.format_von(self.blatt);
+                self.blatt = id;
             }
             self.geaendert = true;
         }

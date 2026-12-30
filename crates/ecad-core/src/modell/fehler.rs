@@ -8,6 +8,8 @@ use super::Id;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Fehler {
     BlattUnbekannt(Id),
+    /// Das letzte Blatt lässt sich nicht löschen.
+    LetztesBlatt,
     SymbolUnbekannt(String),
     SymbolDoppelt(String),
     KennzeichenDoppelt(String),
@@ -62,6 +64,12 @@ impl fmt::Display for Fehler {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Fehler::BlattUnbekannt(id) => write!(f, "Blatt {id} gibt es nicht"),
+            Fehler::LetztesBlatt => {
+                write!(
+                    f,
+                    "Das letzte Blatt bleibt, ein Plan braucht mindestens eins"
+                )
+            }
             Fehler::SymbolUnbekannt(n) => write!(f, "Symbol \"{n}\" gibt es nicht"),
             Fehler::SymbolDoppelt(n) => write!(f, "Symbol \"{n}\" gibt es schon"),
             Fehler::KennzeichenDoppelt(k) => write!(f, "Kennzeichen \"{k}\" ist schon vergeben"),

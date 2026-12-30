@@ -184,6 +184,15 @@ fn blatt_vergleichen(s: &mut Sammler, a: &Blatt, b: &Blatt) {
     }
 }
 
+/// Stehen die Blätter, die es in beiden Ständen gibt, anders herum?
+fn umsortiert(alt: &Projekt, neu: &Projekt) -> bool {
+    let gemeinsame = |p: &Projekt, q: &Projekt| -> Vec<Id> {
+        let ids = p.blaetter.iter().map(|b| b.id);
+        ids.filter(|id| q.blatt(*id).is_some()).collect()
+    };
+    gemeinsame(alt, neu) != gemeinsame(neu, alt)
+}
+
 /// Alle Änderungen von `alt` nach `neu`, Blatt für Blatt.
 pub fn vergleichen(alt: &Projekt, neu: &Projekt) -> Vec<Aenderung> {
     let mut s = Sammler { liste: Vec::new() };
@@ -203,6 +212,7 @@ pub fn vergleichen(alt: &Projekt, neu: &Projekt) -> Vec<Aenderung> {
     }
     let teile = [
         (alt.name != neu.name, "Projektname"),
+        (umsortiert(alt, neu), "Reihenfolge der Blätter"),
         (alt.schriftfeld != neu.schriftfeld, "Schriftfeld"),
         (
             alt.blattformat != neu.blattformat || alt.formblatt != neu.formblatt,
@@ -259,5 +269,19 @@ mod tests {
         assert_eq!(arten, [Art::Anders, Art::Weg, Art::Neu]);
         assert_eq!(v[0].text, "Leitung 7: andere Beschriftung");
         assert_eq!(kurz(&a, &b), "Leitung 7: andere Beschriftung (+2)");
+    }
+
+    #[test]
+    fn blaetter_sortiert() {
+        let mut a = Projekt::neu("P");
+        let ids = ["Eins", "Zwei", "Drei"].map(|n| a.blatt_anlegen(n));
+        let mut b = a.clone();
+        b.blatt_verschieben(ids[2], 1).unwrap();
+        assert_eq!(kurz(&a, &b), "Reihenfolge der Blätter geändert");
+        // Löschen und Anlegen ist kein Sortieren
+        let mut c = a.clone();
+        c.blatt_loeschen(ids[0]).unwrap();
+        c.blatt_anlegen("Vier");
+        assert_eq!(kurz(&a, &c), "Blatt „Vier“ neu (+1)");
     }
 }

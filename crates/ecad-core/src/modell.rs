@@ -24,6 +24,7 @@ use crate::texte::Textfeld;
 mod anschluesse;
 mod ansichten;
 mod bauteile;
+mod blaetter;
 mod blattformat;
 mod fehler;
 mod formblatt;
@@ -426,43 +427,6 @@ impl Projekt {
             });
         }
         Ok(anzahl)
-    }
-
-    /// Neues, leeres Blatt anlegen.
-    pub fn blatt_anlegen(&mut self, name: impl Into<String>) -> Id {
-        let id = self.neue_id();
-        self.blaetter.push(Blatt {
-            id,
-            name: name.into(),
-            beschreibung: String::new(),
-            vorlage: None,
-            formblatt: None,
-            bauteile: Vec::new(),
-            leitungen: Vec::new(),
-            schienen: Vec::new(),
-            raeume: Vec::new(),
-            texte: Vec::new(),
-            massstab: None,
-        });
-        id
-    }
-
-    /// Blattnummer (ab 1) = Reihenfolge im Projekt.
-    pub fn blatt_nummer(&self, id: Id) -> Option<usize> {
-        self.blaetter.iter().position(|b| b.id == id).map(|i| i + 1)
-    }
-
-    /// Nachbarblatt: `schritt` = +1 nächstes, -1 vorheriges. `None` am Anfang/Ende.
-    pub fn nachbar_blatt(&self, id: Id, schritt: isize) -> Option<Id> {
-        let i = self.blaetter.iter().position(|b| b.id == id)?;
-        let ziel = i.checked_add_signed(schritt)?;
-        self.blaetter.get(ziel).map(|b| b.id)
-    }
-
-    /// Blatt umbenennen.
-    pub fn blatt_umbenennen(&mut self, id: Id, name: impl Into<String>) -> Result<(), Fehler> {
-        self.blatt_mut(id)?.name = name.into();
-        Ok(())
     }
 
     /// Blatt nach Id suchen.

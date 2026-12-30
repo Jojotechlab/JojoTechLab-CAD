@@ -17,6 +17,7 @@ mod bauteil_zusatz;
 mod bauteile;
 mod bedienung;
 mod berechnen;
+mod blaetter_baum;
 mod bmk_fenster;
 mod datei;
 mod eigenschaften;
@@ -97,7 +98,7 @@ use ecad_core::{
 };
 use ecad_editor::{Ansicht, BildPunkt, ProjektVerlauf, Treffer, rechtwinklig, treffer};
 use ecad_format::vorlage;
-use start::{fenster_groesse, start_ansicht};
+use start::{fenster_groesse, programm_icon, start_ansicht};
 use stufen::{Funktion, GRUND_WERKZEUGE, Modul};
 
 /// Fang-Raster des Plans (Standard bei Schaltplänen).
@@ -467,16 +468,6 @@ fn farbfeld(ui: &mut egui::Ui, farbe: Color32) {
         Stroke::new(1.0_f32, Color32::from_gray(200)),
         StrokeKind::Inside,
     );
-}
-
-/// Programm-Symbol für Titelleiste und Taskleiste.
-fn programm_icon() -> egui::IconData {
-    eframe::icon_data::from_png_bytes(include_bytes!("../icon/icon.png")).unwrap_or_default()
-}
-
-#[test]
-fn programm_icon_laesst_sich_laden() {
-    assert_eq!(programm_icon().width, 256);
 }
 
 fn main() -> eframe::Result {

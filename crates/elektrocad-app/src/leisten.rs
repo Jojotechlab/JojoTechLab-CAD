@@ -1,71 +1,9 @@
-//! Projektbaum, Statuszeile und Hauptschleife.
+//! Klemmenleisten, Statuszeile und Hauptschleife.
 
 use super::*;
 use crate::zeilen::finger;
 
 impl ElektroCadApp {
-    pub(crate) fn projektbaum(&mut self, ui: &mut egui::Ui) {
-        ui.heading("📁 Projekt");
-        ui.label(&self.projekt.name);
-        ui.separator();
-        ui.horizontal(|ui| {
-            ui.strong("Blätter");
-            if ui.button("+ Neues Blatt").clicked() {
-                self.neues_blatt();
-            }
-        });
-        let mut wechsel = None;
-        for (i, blatt) in self.projekt.blaetter.iter().enumerate() {
-            let aktiv = blatt.id == self.blatt;
-            let titel = format!("{}  {}", i + 1, blatt.name);
-            if ui.selectable_label(aktiv, titel).clicked() {
-                wechsel = Some(blatt.id);
-            }
-            if aktiv {
-                ui.indent(blatt.id.0, |ui| {
-                    let teile = &blatt.bauteile;
-                    self.zeilen[1].zeigen(
-                        ui,
-                        teile.len(),
-                        |i| finger((&teile[i].kennzeichen, &teile[i].symbol)),
-                        |ui, i| {
-                            ui.label(format!("{}  ({})", teile[i].kennzeichen, teile[i].symbol))
-                        },
-                    );
-                    ui.weak(format!(
-                        "{} Leitungen, {} Schienen",
-                        blatt.leitungen.len(),
-                        blatt.schienen.len()
-                    ));
-                });
-            }
-        }
-        if let Some(id) = wechsel {
-            self.blatt_wechseln(id);
-        }
-        ui.separator();
-        ui.weak("Bild auf / Bild ab: Blatt wechseln");
-    }
-
-    /// Neues Blatt am Ende anlegen und zeigen.
-    pub(crate) fn neues_blatt(&mut self) {
-        self.verlauf.merken(&self.projekt);
-        let nr = self.projekt.blaetter.len() + 1;
-        // Gleiches Papier und Formblatt wie das gezeigte Blatt
-        let vorbild = self
-            .projekt
-            .blatt(self.blatt)
-            .map(|b| (b.vorlage, b.formblatt.clone()));
-        let id = self.projekt.blatt_anlegen(format!("Blatt {nr}"));
-        if let (Some(neu), Some((vorlage, formblatt))) = (self.projekt.blaetter.last_mut(), vorbild)
-        {
-            neu.vorlage = vorlage;
-            neu.formblatt = formblatt;
-        }
-        self.geaendert = true;
-        self.blatt_wechseln(id);
-    }
-
     /// Klemmenleisten (kurz): Nummer, wo, was ist angeschlossen.
     pub(crate) fn klemmen_baum(&mut self, ui: &mut egui::Ui) {
         ui.heading("🔌 Klemmenleisten");
