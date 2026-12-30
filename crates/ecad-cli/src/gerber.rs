@@ -43,7 +43,7 @@ pub fn kicad_pcb(plan: &Path, ziel: Option<&Path>) -> Result<String, String> {
         return Err("Der Plan hat noch keine Platine (erst übernehmen).".into());
     };
     let ziel: PathBuf = ziel.map_or_else(|| plan.with_extension("kicad_pcb"), Path::to_path_buf);
-    std::fs::write(&ziel, modul_platine::kicad_pcb::kicad_pcb(p))
+    std::fs::write(&ziel, modul_platine::kicad_pcb::kicad_pcb(&projekt, p))
         .map_err(|e| format!("{}: {e}", ziel.display()))?;
     Ok(format!(
         "Gespeichert: {} ({} Bauteile, {} Bahnen, {} Vias)\n",

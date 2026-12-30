@@ -13,7 +13,7 @@
 //! Leitungen zeichnet der Mensch: Welcher Schalter welche Leuchte schaltet, steht
 //! nicht im Grundriss.
 
-use ecad_core::{Bauteil, Fehler, Id, Laenge, Lage, Projekt, Punkt, SchienenSatz};
+use ecad_core::{Bauteil, Fehler, Id, Laenge, Lage, Projekt, Punkt, SchienenSatz, WERT};
 
 use crate::stromlaufplan::mehrpolig;
 use crate::verknuepfung::{Stand, einsetzen, uebersicht};
@@ -229,8 +229,9 @@ impl Bau {
         crate::verknuepfung::symbol_holen(p, symbol);
         let id = p.bauteil_setzen(blatt, symbol, name, lage)?;
         p.stromkreis_zuordnen(id, Some(&b.kreis))?;
-        let zweck = p.stromkreis(&b.kreis).map(|k| k.bezeichnung.clone());
-        p.funktion_setzen(id, &zweck.unwrap_or_default())
+        let kreis = p.stromkreis(&b.kreis).cloned().unwrap_or_default();
+        p.daten_setzen(id, WERT, &kreis.schutz)?; // z. B. "B16"
+        p.funktion_setzen(id, &kreis.bezeichnung)
     }
 }
 

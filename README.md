@@ -25,6 +25,7 @@ Schaltpläne und Platinen in einem Programm. Offline, ohne Konto, in Rust geschr
 - Mehrere Blätter mit Rahmen und Schriftfeld (A4 quer als Standard)
 - Blätter kopieren, mit der Maus sortieren und löschen, Querverweise passen sich an
 - Bauteile drehen und spiegeln, die Leitungen bleiben richtig verbunden
+- Wert am Bauteil, z. B. „1k“ oder „B16“: steht im Plan unter dem Kennzeichen, zählt in der Stückliste und geht mit nach KiCad
 - Querverweise und Kontaktspiegel automatisch, von Hand änderbar
 - Symbol-Editor und eigene Symbole für alle Projekte
 - KiCad-Symbole importieren (`.kicad_sym`)

@@ -249,7 +249,7 @@ fn messen_ausgabe() {
         std::hint::black_box(modul_platine::fertigung::fertigungsdaten(&projekt, "t"));
     });
     mittel("KiCad-Platine", 3, || {
-        std::hint::black_box(modul_platine::kicad_pcb::kicad_pcb(&platine));
+        std::hint::black_box(modul_platine::kicad_pcb::kicad_pcb(&projekt, &platine));
     });
     mittel("STEP (3D)", 3, || {
         std::hint::black_box(modul_platine::platine_3d::platine_step(&platine, "t"));

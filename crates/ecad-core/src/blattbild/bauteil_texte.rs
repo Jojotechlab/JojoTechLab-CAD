@@ -32,13 +32,14 @@ pub struct Angaben<'a> {
     pub querverweis: &'a str,
 }
 
-/// Alle Texte an einem Bauteil, von oben nach unten.
+/// Alle Texte an einem Bauteil, von oben nach unten. Ergebnis: Unterkante der
+/// Zeilen unter dem Kennzeichen, darunter ist Platz.
 pub fn bauteil_texte(
     symbol: &SymbolDef,
     teil: &Bauteil,
     angaben: &Angaben,
     mut dazu: impl FnMut(BauteilText),
-) {
+) -> Laenge {
     let mut text = |position, text: &str, hoehe, waagerecht, senkrecht, blau| {
         if !text.is_empty() {
             dazu(BauteilText {
@@ -81,9 +82,14 @@ pub fn bauteil_texte(
         let k = &teil.kennzeichen;
         text(Punkt::neu(x, pos.y), k, 2.5, W::Links, S::Mitte, false);
     }
-    // Unter dem Kennzeichen, Zeile für Zeile: Stromkreis, Kontaktspiegel (Spule),
-    // Querverweis (Kontakt, Grundriss <-> Stromlaufplan)
+    // Unter dem Kennzeichen, Zeile für Zeile: Wert ("1k"), Stromkreis,
+    // Kontaktspiegel (Spule), Querverweis (Kontakt, Grundriss <-> Stromlaufplan)
     let mut y = pos.y + Laenge::mm_f(2.0);
+    if let Some(w) = teil.wert().filter(|_| !klemme) {
+        let p = Punkt::neu(x, y + Laenge::mm_f(0.75));
+        text(p, w, 2.2, W::Links, S::Mitte, false);
+        y = y + Laenge::mm_f(2.5);
+    }
     if let Some(k) = &teil.stromkreis {
         let p = Punkt::neu(x, y + Laenge::mm_f(0.75));
         text(p, k, 2.0, W::Links, S::Mitte, true);
@@ -100,6 +106,7 @@ pub fn bauteil_texte(
     }
     let v = angaben.querverweis;
     text(Punkt::neu(x, y), v, 2.2, W::Links, S::Oben, false);
+    if v.is_empty() { y } else { y + Laenge::mm(3) }
 }
 
 /// Platz für den Text an einem Anschluss: Nummer links, Name rechts davon (so wie
@@ -136,6 +143,62 @@ mod tests {
             }
         }
         liste
+    }
+
+    #[test]
+    fn zeilen_stehen_untereinander() {
+        let symbol = SymbolDef {
+            name: "r".into(),
+            kennbuchstabe: "R".into(),
+            art: SymbolArt::Allgemein,
+            pins: Vec::new(),
+            grafik: Vec::new(),
+            quelle: None,
+            verbunden: Vec::new(),
+            einpolig: false,
+        };
+        let mut p = crate::Projekt::neu("Test");
+        p.symbol_hinzufuegen(symbol.clone()).unwrap();
+        let blatt = p.blatt_anlegen("1");
+        let lage = Lage::bei(Punkt::mm(50, 50));
+        let id = p.bauteil_setzen(blatt, "r", "-R1", lage).unwrap();
+        p.daten_setzen(id, crate::WERT, "1k").unwrap();
+        let mut teil = p.bauteil("-R1").unwrap().clone();
+        let zeilen = |teil: &Bauteil, querverweis: &str| {
+            let angaben = Angaben {
+                rechts: Laenge::mm(53),
+                ohne_nummern: false,
+                anfang: &Leistenanfang::neu(p.blatt(blatt).unwrap()),
+                spiegel: &[],
+                querverweis,
+            };
+            // (Text, oberer und unterer Rand)
+            let mut liste = Vec::new();
+            let unten = bauteil_texte(&symbol, teil, &angaben, |t| {
+                let y = t.position.y.als_mm();
+                let oben = match t.senkrecht {
+                    S::Oben => y,
+                    _ => y - t.hoehe / 2.0,
+                };
+                liste.push((t.text.to_string(), oben, oben + t.hoehe));
+            });
+            (liste, unten.als_mm())
+        };
+        let texte = |l: &[(String, f64, f64)]| -> Vec<String> {
+            l.iter().map(|(t, _, _)| t.clone()).collect()
+        };
+        teil.stromkreis = Some("F1".into());
+        let (liste, unten) = zeilen(&teil, "/2.3");
+        assert_eq!(texte(&liste), ["-R1", "1k", "F1", "/2.3"]);
+        for z in liste.windows(2) {
+            assert!(z[0].2 < z[1].1, "überdeckt sich: {z:?}");
+        }
+        assert!(liste[3].2 <= unten);
+        // Ohne Wert rückt alles nach oben, ein leerer Wert zählt nicht
+        teil.daten.insert(crate::WERT.into(), " ".into());
+        let (liste, hoeher) = zeilen(&teil, "");
+        assert_eq!(texte(&liste), ["-R1", "F1"]);
+        assert!(hoeher < unten);
     }
 
     #[test]

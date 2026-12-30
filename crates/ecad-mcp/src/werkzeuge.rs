@@ -186,7 +186,7 @@ pub fn liste() -> Value {
 const AKTIONEN_TEXT: &str = "Zeichnet im Plan: alle Aktionen oder keine (bei Fehler wird nichts gespeichert). \
 Maße in mm, blatt = Nummer ab 1 oder Name. Aktionen (Feld \"tun\"): \
 blatt_anlegen {name} · \
-bauteil_setzen {blatt, symbol, x, y, kennzeichen?, drehung? 0/90/180/270, gespiegelt?, funktion?, artikel?} (ohne Kennzeichen: nächstes freies, z. B. -K3; Antwort zeigt die Pins) · \
+bauteil_setzen {blatt, symbol, x, y, kennzeichen?, drehung? 0/90/180/270, gespiegelt?, funktion?, wert? z. B. \"1k\", artikel?} (ohne Kennzeichen: nächstes freies, z. B. -K3; Antwort zeigt die Pins) · \
 leitung_ziehen {blatt, von, nach, ueber?} mit von/nach = \"-K1:A1\" (Pin; Klemme: \"-X1:3:1\"), [x, y] oder {\"schiene\": \"L1\"}; ohne ueber kommt ein Knick · \
 schiene_setzen {blatt, potenzial, y} · \
 bauteil_verschieben {kennzeichen, symbol?, x, y} · bauteil_drehen {kennzeichen, symbol?} · \

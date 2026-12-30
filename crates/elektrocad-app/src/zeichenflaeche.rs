@@ -299,6 +299,8 @@ impl ElektroCadApp {
             tinte,
         );
         let anfang = Leistenanfang::neu(blatt);
+        // Simulation: Unter den Zeilen am Bauteil ist Platz für ihren Text
+        let mut platz_ab = HashMap::new();
         for teil in blatt.bauteile.iter().filter(|t| !verborgen.ist(t.id)) {
             let Some(symbol) = self.projekt.symbole.get(&teil.symbol) else {
                 continue;
@@ -342,7 +344,7 @@ impl ElektroCadApp {
                 spiegel,
                 querverweis,
             };
-            ecad_core::blattbild::bauteil_texte(symbol, teil, &angaben, |t| {
+            let unten = ecad_core::blattbild::bauteil_texte(symbol, teil, &angaben, |t| {
                 let farbe = match t.blau {
                     true => self.auf_papier(Color32::from_rgb(30, 90, 200)),
                     false => tinte,
@@ -358,13 +360,16 @@ impl ElektroCadApp {
                     farbe,
                 );
             });
+            if spiegel.is_empty() && self.simulation_an() {
+                platz_ab.insert(teil.id, unten);
+            }
         }
 
         if !verborgen.beschriftung {
             self.texte_zeichnen(&maler, mitte, tinte);
         }
         self.vergleich_zeichnen(&maler, mitte);
-        self.simulation_zeichnen(&maler, mitte);
+        self.simulation_zeichnen(&maler, mitte, &platz_ab);
         self.markierung_zeichnen(&maler, mitte);
         self.skala_zeichnen(ui, &maler, flaeche);
         self.ebenen_hinweis(&maler, flaeche);

@@ -176,6 +176,10 @@ fn setzen(p: &mut Projekt, a: &Value) -> Result<String, String> {
     if let Some(f) = a.get("funktion").and_then(Value::as_str) {
         p.funktion_setzen(id, f).map_err(|e| e.to_string())?;
     }
+    if let Some(w) = a.get("wert").and_then(Value::as_str) {
+        p.daten_setzen(id, ecad_core::WERT, w)
+            .map_err(|e| e.to_string())?;
+    }
     if let Some(t) = a.get("artikel").and_then(Value::as_str) {
         let art = ecad_core::Artikel {
             bezeichnung: t.to_string(),

@@ -31,6 +31,9 @@ pub fn blatt(p: &Projekt, nr: usize) -> Result<Value, String> {
             if let Some(fu) = &t.funktion {
                 v["funktion"] = json!(fu);
             }
+            if let Some(w) = t.wert() {
+                v["wert"] = json!(w);
+            }
             v
         })
         .collect();

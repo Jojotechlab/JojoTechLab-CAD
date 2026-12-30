@@ -51,7 +51,7 @@ pub use kupfer::{Kupferflaeche, Kupferlage, Kupferregeln, Leiterbahn, Via};
 pub use merkmal::Merkmal;
 pub use modell::{
     Artikel, Bauteil, Blatt, Fehler, Getauscht, Id, Leitung, PinArt, PinDef, Projekt, Quelle,
-    SymbolArt, SymbolDef, Umbenannt, Verschiebung, geraet_von, getauscht_text,
+    SymbolArt, SymbolDef, Umbenannt, Verschiebung, WERT, geraet_von, getauscht_text,
 };
 pub use netze::{
     Anschluss, Netz, NetzSpeicher, Netzliste, alle_netzlisten, netzliste, potenzial_anschluesse,

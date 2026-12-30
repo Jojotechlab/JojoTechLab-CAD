@@ -41,6 +41,9 @@ CSV (für Excel/LibreOffice, Trennzeichen ;)
   ecad umbenennen <plan.json> <alt> <neu>   Kennzeichen ändern, z. B. -K1 -K5
   ecad anschluss-nummer <plan.json> <kennzeichen:nr> <neu>
                                             nur an diesem Bauteil, z. B. -K1:13 23
+  ecad wert       <plan.json> <kennzeichen> <wert>
+                                            Wert am Bauteil, z. B. -R1 1k oder -F1 B16
+                                            (leer = entfernen)
   ecad blatt-kopieren <plan.json> <blatt>   Blatt kopieren (Nummer oder Name), Geräte
                                             bekommen dort neue Kennzeichen
   ecad blatt-verschieben <plan.json> <blatt> <nummer>

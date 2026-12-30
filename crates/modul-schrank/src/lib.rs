@@ -98,7 +98,8 @@ pub fn beispiel_blatt(projekt: &mut Projekt) -> Result<(Id, Id), Fehler> {
     projekt.schienen_satz_standard(s, SchienenSatz::Steuerspannung)?;
     let (plus, minus) = (y(projekt, s, "24V+"), y(projekt, s, "24V-"));
     let f1 = projekt.naechstes_kennzeichen("F");
-    setzen(projekt, s, "ls_1polig", &f1, 60, 50)?;
+    let sicherung = setzen(projekt, s, "ls_1polig", &f1, 60, 50)?;
+    projekt.daten_setzen(sicherung, ecad_core::WERT, "B6")?;
     for (sym, y) in [("not_halt", 70), ("taster_oeffner", 90), ("taster", 110)] {
         let k = projekt.naechstes_kennzeichen("S");
         setzen(projekt, s, sym, &k, 60, y)?;

@@ -4,6 +4,7 @@
 use std::path::{Path, PathBuf};
 
 use super::*;
+use ecad_core::WERT;
 use modul_schrank::motorschutz::{self, EINSTELLUNG, TYPENSCHILD, Zuordnung};
 use modul_schrank::sps::BYTE;
 
@@ -57,6 +58,36 @@ fn adresse(p: &Path) -> String {
     t
 }
 
+/// Textfeld für eine Angabe im Plan. Dort steht der Text ohne Leerzeichen am Rand.
+/// Beim Tippen muss das letzte Leerzeichen trotzdem stehen bleiben, sonst wird aus
+/// "10 µF" immer "10µF". Darum merkt sich das Feld, was getippt wurde.
+fn tippfeld(
+    ui: &mut egui::Ui,
+    name: impl std::hash::Hash,
+    inhalt: &str,
+    beispiel: &str,
+    breite: Option<f32>,
+) -> (egui::Response, Option<String>) {
+    let id = ui.id().with(("tippfeld", name));
+    let getippt: Option<String> = ui.data(|d| d.get_temp(id));
+    // Nur solange es noch der gleiche Text ist (nicht nach Rückgängig)
+    let mut text = getippt
+        .filter(|t| t.trim() == inhalt.trim())
+        .unwrap_or_else(|| inhalt.to_string());
+    let mut feld = egui::TextEdit::singleline(&mut text)
+        .id(id)
+        .hint_text(beispiel);
+    if let Some(b) = breite {
+        feld = feld.desired_width(b);
+    }
+    let f = ui.add(feld);
+    let neu = f.changed().then(|| {
+        ui.data_mut(|d| d.insert_temp(id, text.clone()));
+        text
+    });
+    (f, neu)
+}
+
 impl ElektroCadApp {
     /// Rechtsklick-Menü, oben: was ist das für ein Bauteil?
     pub(crate) fn bauteil_info(&self, ui: &mut egui::Ui, t: Treffer) {
@@ -89,39 +120,40 @@ impl ElektroCadApp {
         let Some(t) = self.projekt.bauteil_nach_id(id).cloned() else {
             return;
         };
-        // (Name der Angabe, Anzeige)
-        let mut felder: Vec<(&str, &str)> = Vec::new();
+        // (Name der Angabe, Anzeige, Beispiel)
+        let mut felder: Vec<(&str, &str, &str)> = Vec::new();
+        if self.projekt.hat_wert(&t) {
+            felder.push((WERT, "Wert", "z. B. 1k oder B16"));
+        }
         if motorschutz::ist_motor(&t.symbol) {
-            felder.extend(TYPENSCHILD);
+            felder.extend(TYPENSCHILD.map(|(name, anzeige)| (name, anzeige, "")));
         }
         if motorschutz::ist_schutz(&t.symbol) {
-            felder.push((EINSTELLUNG, "Eingestellt A"));
+            felder.push((EINSTELLUNG, "Eingestellt A", ""));
         }
         if t.symbol.starts_with("sps_") {
-            felder.push((BYTE, "Byte-Adresse"));
+            felder.push((BYTE, "Byte-Adresse", ""));
         }
         let mut neu: Option<(&str, String)> = None;
         let mut fokus = false;
         egui::Grid::new(("zusatz", id))
             .num_columns(2)
             .show(ui, |ui| {
-                ui.label("Funktion");
-                let mut text = t.funktion.clone().unwrap_or_default();
-                let f = ui.add(egui::TextEdit::singleline(&mut text).hint_text("z. B. Pumpe Ein"));
-                fokus |= f.gained_focus();
-                if f.changed() {
-                    neu = Some(("", text));
-                }
-                ui.end_row();
-                for (name, anzeige) in &felder {
-                    ui.label(*anzeige);
-                    let mut text = t.daten.get(*name).cloned().unwrap_or_default();
-                    let f = ui.add(egui::TextEdit::singleline(&mut text).desired_width(80.0));
+                let mut zeile = |name, anzeige: &str, inhalt: &str, beispiel, breite| {
+                    ui.label(anzeige);
+                    let (f, text) = tippfeld(ui, (id, name), inhalt, beispiel, breite);
                     fokus |= f.gained_focus();
-                    if f.changed() {
+                    if let Some(text) = text {
                         neu = Some((name, text));
                     }
                     ui.end_row();
+                };
+                let funktion = t.funktion.as_deref().unwrap_or("");
+                zeile("", "Funktion", funktion, "z. B. Pumpe Ein", None);
+                for (name, anzeige, beispiel) in felder {
+                    let breite = if beispiel.is_empty() { 80.0 } else { 130.0 };
+                    let inhalt = t.daten.get(name).map_or("", |w| w);
+                    zeile(name, anzeige, inhalt, beispiel, Some(breite));
                 }
             });
         if fokus {
@@ -277,6 +309,29 @@ impl ElektroCadApp {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn leerzeichen_beim_tippen_bleibt() {
+        let ctx = egui::Context::default();
+        let mut wert = String::new();
+        for taste in ["", "10", " ", "µ", "F"] {
+            let mut eingabe = egui::RawInput::default();
+            if !taste.is_empty() {
+                eingabe.events.push(egui::Event::Text(taste.into()));
+            }
+            let _ = ctx.run(eingabe, |ctx| {
+                egui::CentralPanel::default().show(ctx, |ui| {
+                    let (f, neu) = tippfeld(ui, "wert", &wert, "", None);
+                    f.request_focus();
+                    if let Some(t) = neu {
+                        // So macht es der Plan: ohne Leerzeichen am Rand
+                        wert = t.trim().to_string();
+                    }
+                });
+            });
+        }
+        assert_eq!(wert, "10 µF");
+    }
 
     #[test]
     fn pfade_und_dateiarten() {

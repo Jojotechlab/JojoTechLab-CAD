@@ -2,12 +2,13 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use crate::modell::{Fehler, Id, Projekt};
+use crate::modell::{Fehler, Id, Projekt, WERT};
 
 /// Wo ein Text gefunden wurde.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Ort {
     Kennzeichen,
+    Wert,
     Funktion,
     Leitungsnummer,
     Text,
@@ -19,6 +20,7 @@ impl Ort {
     pub fn name(self) -> &'static str {
         match self {
             Ort::Kennzeichen => "Kennzeichen",
+            Ort::Wert => "Wert",
             Ort::Funktion => "Funktion",
             Ort::Leitungsnummer => "Leitungsnummer",
             Ort::Text => "Text",
@@ -111,6 +113,9 @@ pub fn suchen(projekt: &Projekt, suche: &Suche) -> Vec<Fund> {
         dazu(b.id, Ort::Blattname, &b.name);
         for t in &b.bauteile {
             dazu(t.id, Ort::Kennzeichen, &t.kennzeichen);
+            if let Some(w) = t.wert() {
+                dazu(t.id, Ort::Wert, w);
+            }
             if let Some(f) = &t.funktion {
                 dazu(t.id, Ort::Funktion, f);
             }
@@ -157,6 +162,7 @@ pub fn ersetzen(
                     t.kennzeichen = text;
                 }
             }
+            Ort::Wert => p.daten_setzen(f.objekt, WERT, &text)?,
             Ort::Funktion => p.funktion_setzen(f.objekt, &text)?,
             Ort::Leitungsnummer => p.leitung_mut(f.objekt)?.nummer = text,
             Ort::Text => {
@@ -252,5 +258,23 @@ mod tests {
         assert_eq!(ersetzen(&mut p, &suche("motor"), "Pumpe", &orte), Ok(1));
         assert_eq!(p.blaetter[0].texte[0].text, "Pumpe Pumpe");
         assert_eq!(p.blaetter[0].name, "Motor Übersicht");
+    }
+
+    #[test]
+    fn wert_suchen_und_ersetzen() {
+        let mut p = plan();
+        for (k, w) in [("-K1", "10k"), ("-K2", "1k")] {
+            p.geraet_wert_setzen(k, w).unwrap();
+        }
+        let ganz = Suche {
+            ganz: true,
+            ..suche("1K")
+        };
+        let funde = suchen(&p, &ganz);
+        assert_eq!((funde.len(), funde[0].ort), (1, Ort::Wert));
+        let orte = BTreeSet::from([Ort::Wert]);
+        assert_eq!(ersetzen(&mut p, &ganz, "4k7", &orte), Ok(1));
+        assert_eq!(p.bauteil("-K2").unwrap().wert(), Some("4k7"));
+        assert_eq!(p.bauteil("-K1").unwrap().wert(), Some("10k"));
     }
 }

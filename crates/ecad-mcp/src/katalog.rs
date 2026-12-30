@@ -277,6 +277,14 @@ pub const KATALOG: &[Befehl] = &[
         false,
     ),
     b(
+        "wert",
+        Aendern,
+        (2, 2),
+        "[kennzeichen, wert] z. B. [\"-R1\", \"1k\"] oder [\"-F1\", \"B16\"], leer = entfernen",
+        "Wert am Bauteil (steht im Plan unter dem Kennzeichen und in der Stückliste)",
+        false,
+    ),
+    b(
         "klemme-funktion",
         Aendern,
         (2, 2),

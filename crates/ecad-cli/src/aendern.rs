@@ -77,6 +77,20 @@ pub fn anschluss_nummer(
     ))
 }
 
+/// Wert am Bauteil setzen, z. B. "-R1" → "1k" (leer = entfernen).
+pub fn wert(pfad: &Path, kennzeichen: &str, wert: &str, probe: bool) -> Result<String, String> {
+    let mut projekt = laden(pfad)?;
+    projekt
+        .geraet_wert_setzen(kennzeichen, wert)
+        .map_err(|e| e.to_string())?;
+    speichern(&projekt, pfad, probe)?;
+    let text = match wert.trim() {
+        "" => "Wert entfernt".into(),
+        w => format!("Wert {w}"),
+    };
+    Ok(format!("{kennzeichen}: {text}{}\n", probe_text(probe)))
+}
+
 /// Kennzeichen ändern. Trifft alle Teile eines Geräts (Spule + Kontakte).
 /// Bei einer Klemmenleiste ("-X1") werden auch die Klemmen "-X1:1" … umbenannt.
 pub fn umbenennen(pfad: &Path, alt: &str, neu: &str, probe: bool) -> Result<String, String> {
@@ -208,6 +222,27 @@ mod tests {
         // -K5 nach -S1 ginge nur, wenn die Pins frei sind: -S1 hat 13/14 wie -K5
         assert!(umbenennen(&datei, "-K5", "-S1", false).is_err());
         assert!(umbenennen(&datei, "-Q99", "-Q1", false).is_err());
+    }
+
+    #[test]
+    fn wert_steht_an_der_spule_und_in_der_stueckliste() {
+        let datei = ordner("wert").join("plan.json");
+        neu(&datei, false).unwrap();
+        let text = wert(&datei, "-K1", " 24 V ", false).unwrap();
+        assert_eq!(text, "-K1: Wert 24 V\n");
+        let p = laden(&datei).unwrap();
+        let mit: Vec<&str> = p
+            .blaetter
+            .iter()
+            .flat_map(|b| &b.bauteile)
+            .filter(|t| t.wert() == Some("24 V"))
+            .map(|t| t.symbol.as_str())
+            .collect();
+        assert_eq!(mit, ["spule"]);
+        assert!(crate::berichte::stueckliste(&p).0.contains(" 24 V "));
+        assert!(wert(&datei, "-K1", "", false).unwrap().contains("entfernt"));
+        assert!(wert(&datei, "-Q99", "1k", false).is_err());
+        assert!(wert(&datei, "-X1:1", "1k", false).is_err(), "Klemme");
     }
 
     #[test]

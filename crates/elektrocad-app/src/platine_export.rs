@@ -79,7 +79,7 @@ impl super::ElektroCadApp {
         let inhalt = if endung == "step" {
             modul_platine::platine_3d::platine_step(p, &name)
         } else {
-            modul_platine::kicad_pcb::kicad_pcb(p)
+            modul_platine::kicad_pcb::kicad_pcb(&self.projekt, p)
         };
         let mut dialog = rfd::FileDialog::new()
             .add_filter(art, &[endung])

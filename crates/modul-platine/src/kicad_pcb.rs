@@ -14,7 +14,7 @@ use std::fmt::Write;
 
 use ecad_core::footprint::{PadArt, PadForm};
 use ecad_core::grafik::Form;
-use ecad_core::{Kupferlage, Lage, Platine, PlatinenTeil, Punkt};
+use ecad_core::{Kupferlage, Lage, Platine, PlatinenTeil, Projekt, Punkt};
 
 /// Zahl in mm ohne überflüssige Nullen.
 fn z(nm: i64) -> String {
@@ -208,6 +208,7 @@ fn footprint(
     teil: &PlatinenTeil,
     platine: &Platine,
     netze: &BTreeMap<String, usize>,
+    werte: &BTreeMap<&str, &str>,
 ) {
     let Some(fp) = platine.footprint_von(teil) else {
         return;
@@ -230,7 +231,7 @@ fn footprint(
     let _ = writeln!(
         t,
         "    (fp_text value {} (at 0 0) (layer \"{s}Fab\") (effects (font (size 1 1) (thickness 0.15))))",
-        q(&fp.name)
+        q(werte.get(&*teil.kennzeichen).unwrap_or(&fp.name.as_str()))
     );
     fp_formen(t, &fp.druck, lage, &format!("{s}SilkS"));
     fp_formen(t, &fp.umriss, lage, &format!("{s}Fab"));
@@ -287,8 +288,19 @@ fn footprint(
     t.push_str("  )\n");
 }
 
-/// Ganze Platine als .kicad_pcb-Text.
-pub fn kicad_pcb(platine: &Platine) -> String {
+/// Werte aus dem Schaltplan, z. B. "-R1" → "1k".
+fn werte(projekt: &Projekt) -> BTreeMap<&str, &str> {
+    let mut werte = BTreeMap::new();
+    for t in projekt.blaetter.iter().flat_map(|b| &b.bauteile) {
+        if let Some(w) = t.wert() {
+            werte.entry(t.kennzeichen.as_str()).or_insert(w);
+        }
+    }
+    werte
+}
+
+/// Ganze Platine als .kicad_pcb-Text. Aus dem Projekt kommen die Werte ("1k").
+pub fn kicad_pcb(projekt: &Projekt, platine: &Platine) -> String {
     let netze = netz_nummern(platine);
     let mut t = String::from("(kicad_pcb (version 20221018) (generator \"jojotechlab-cad\")\n");
     let _ = writeln!(t, "  (general (thickness {}))", z(platine.dicke.0));
@@ -299,8 +311,9 @@ pub fn kicad_pcb(platine: &Platine) -> String {
     for (name, nr) in &netze {
         let _ = writeln!(t, "  (net {nr} {})", q(name));
     }
+    let werte = werte(projekt);
     for teil in &platine.teile {
-        footprint(&mut t, teil, platine, &netze);
+        footprint(&mut t, teil, platine, &netze, &werte);
     }
     let (a, b) = platine.umriss;
     let _ = writeln!(

@@ -71,6 +71,7 @@ fn probe_schreibt_bei_keinem_befehl() {
         &["kabel-neu", &plan, "-W2", "3G1,5", "-X1", "-E1"],
         &["anschluss-nummer", &plan, "-S1:13", "23"],
         &["klemme-funktion", &plan, "-X1:2", "Lüfter"],
+        &["wert", &plan, "-K1", "24 V"],
         &["kabel-loeschen", &plan, "-W1"],
         &["leitungen-beschriften", &plan],
         &["aufbau-auto", &plan],

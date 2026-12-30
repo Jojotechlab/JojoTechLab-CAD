@@ -5,8 +5,9 @@ use std::collections::BTreeSet;
 use super::*;
 use ecad_core::suchen::{Fund, Ort, Suche, ersetzen, suchen};
 
-const ORTE: [Ort; 6] = [
+const ORTE: [Ort; 7] = [
     Ort::Kennzeichen,
+    Ort::Wert,
     Ort::Funktion,
     Ort::Leitungsnummer,
     Ort::Text,

@@ -259,6 +259,10 @@ fn ausfuehren_innen(w: &[&str], json: bool, probe: bool) -> Result<Ausgabe, Stri
             anzahl(4)?;
             aendern::anschluss_nummer(&pfad(1)?, w[2], w[3], probe).map(Ausgabe::ok)
         }
+        "wert" => {
+            anzahl(4)?;
+            aendern::wert(&pfad(1)?, w[2], w[3], probe).map(Ausgabe::ok)
+        }
         "klemme-funktion" => {
             anzahl(4)?;
             schrank::klemme_funktion(&pfad(1)?, w[2], w[3], probe).map(Ausgabe::ok)

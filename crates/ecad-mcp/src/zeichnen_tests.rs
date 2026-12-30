@@ -28,7 +28,7 @@ fn lichtschaltung_zeichnen() {
             {"tun": "schiene_setzen", "blatt": 1, "potenzial": "L1", "y": 30},
             {"tun": "schiene_setzen", "blatt": 1, "potenzial": "N", "y": 150},
             {"tun": "bauteil_setzen", "blatt": 1, "symbol": "schliesser", "x": 60, "y": 80},
-            {"tun": "bauteil_setzen", "blatt": "Licht", "symbol": "lampe", "kennzeichen": "-E1", "x": 60, "y": 110},
+            {"tun": "bauteil_setzen", "blatt": "Licht", "symbol": "lampe", "kennzeichen": "-E1", "x": 60, "y": 110, "wert": "8 W"},
             {"tun": "leitung_ziehen", "blatt": 1, "von": {"schiene": "L1"}, "nach": "-S1:13"},
             {"tun": "leitung_ziehen", "blatt": 1, "von": "-S1:14", "nach": "-E1:X1"},
             {"tun": "leitung_ziehen", "blatt": 1, "von": "-E1:X2", "nach": {"schiene": "N"}}
@@ -37,6 +37,9 @@ fn lichtschaltung_zeichnen() {
     assert!(!e.fehler, "{}", e.text);
     assert!(e.text.contains("-S1 (schliesser) gesetzt"), "{}", e.text);
     let p = ecad_format::laden(&pfad).unwrap();
+    let gelesen = crate::lesen::blatt(&p, 1).unwrap();
+    assert_eq!(gelesen["bauteile"][1]["wert"], "8 W");
+    assert!(gelesen["bauteile"][0].get("wert").is_none());
     // Symbole aus der Bibliothek wurden übernommen
     assert!(p.symbole.contains_key("lampe"));
     let netze = ecad_core::netzliste(&p, p.blaetter[0].id).unwrap();

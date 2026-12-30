@@ -10,7 +10,7 @@
 //!     |            |          |      |         |
 //! ```
 
-use ecad_core::{Fehler, Form, Id, Lage, PinDef, Projekt, Punkt, SymbolDef};
+use ecad_core::{Fehler, Form, Id, Lage, PinDef, Projekt, Punkt, SymbolDef, WERT};
 
 use crate::symbole::{bogen, pin, symbol};
 
@@ -207,10 +207,13 @@ pub fn beispiel_blatt(projekt: &mut Projekt) -> Result<Id, Fehler> {
         let bmk = projekt.naechstes_kennzeichen(&kb);
         projekt.bauteil_setzen(b, symbol, bmk, Lage::bei(Punkt::mm(x, y)))
     };
-    setzen("batterie", 60, 80)?;
+    let batterie = setzen("batterie", 60, 80)?;
     setzen("taster", 100, 60)?;
-    setzen("widerstand", 100, 80)?;
+    let widerstand = setzen("widerstand", 100, 80)?;
     setzen("led", 100, 110)?;
+    // Vorwiderstand: (9 V - 2 V an der LED) / 15 mA, nächster Normwert 470 Ohm
+    projekt.daten_setzen(batterie, WERT, "9 V")?;
+    projekt.daten_setzen(widerstand, WERT, "470")?;
     let leitungen: [&[(i64, i64)]; 4] = [
         &[(60, 75), (60, 45), (100, 45), (100, 55)],
         &[(100, 65), (100, 75)],

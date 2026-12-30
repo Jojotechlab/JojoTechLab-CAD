@@ -127,6 +127,7 @@ pub fn pruefen_mit(projekt: &Projekt, netze: &[Netzliste]) -> Vec<HausBefund> {
             }
         }
         schutz_pruefen(k, &mut neu);
+        wert_pruefen(projekt, k, &mut neu);
         if z.steckdosen > MAX_STECKDOSEN {
             neu(
                 Schwere::Warnung,
@@ -229,6 +230,34 @@ pub fn pruefen_mit(projekt: &Projekt, netze: &[Netzliste]) -> Vec<HausBefund> {
 
     befunde.sort_by_key(|b| b.schwere);
     befunde
+}
+
+/// Steht am LS-Schalter im Plan der gleiche Wert wie im Verteilerplan?
+fn wert_pruefen(
+    projekt: &Projekt,
+    k: &Stromkreis,
+    neu: &mut impl FnMut(Schwere, Option<usize>, String),
+) {
+    let ohne_luecken = |t: &str| t.replace(' ', "").to_uppercase();
+    for (i, blatt) in projekt.blaetter.iter().enumerate() {
+        for t in &blatt.bauteile {
+            let schutz = t.symbol.starts_with("ls_") || t.symbol == "sicherung";
+            let Some(wert) = t.wert().filter(|_| schutz) else {
+                continue;
+            };
+            let vom_kreis = t.stromkreis.as_deref() == Some(k.name.as_str());
+            if vom_kreis
+                && !k.schutz.trim().is_empty()
+                && ohne_luecken(wert) != ohne_luecken(&k.schutz)
+            {
+                let text = format!(
+                    "{}: Am Bauteil steht {wert}, im Stromkreis {} steht {}",
+                    t.kennzeichen, k.name, k.schutz
+                );
+                neu(Schwere::Warnung, Some(i + 1), text);
+            }
+        }
+    }
 }
 
 /// Passt das Schutzorgan zum Querschnitt? (Leitungsschutz, sicherheitsrelevant)
@@ -374,6 +403,20 @@ mod tests {
         k.leitung = "NYM-J 3×2,5".into();
         p.stromkreis_aendern("F1", k).unwrap();
         assert!(texte(&p).iter().any(|t| t.contains("günstiger Verlegeart")));
+    }
+
+    #[test]
+    fn wert_am_ls_passt_zum_stromkreis() {
+        let mut p = beispiel();
+        crate::stromlaufplan::beispiel_blatt(&mut p).unwrap();
+        assert_eq!(p.bauteil("-UV1-F1").unwrap().wert(), Some("B16"));
+        let falsch = |p: &Projekt| texte(p).into_iter().find(|t| t.contains("Am Bauteil"));
+        assert_eq!(falsch(&p), None);
+        p.geraet_wert_setzen("-UV1-F1", "b 16").unwrap();
+        assert_eq!(falsch(&p), None, "nur anders geschrieben");
+        p.geraet_wert_setzen("-UV1-F1", "B10").unwrap();
+        let text = "-UV1-F1: Am Bauteil steht B10, im Stromkreis F1 steht B16";
+        assert_eq!(falsch(&p).as_deref(), Some(text));
     }
 
     #[test]

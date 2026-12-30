@@ -5,7 +5,7 @@
 
 use std::collections::BTreeMap;
 
-use crate::modell::{Bauteil, Blatt, Id, Leitung, Projekt};
+use crate::modell::{Bauteil, Blatt, Id, Leitung, Projekt, WERT};
 
 /// Art einer Änderung.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -103,7 +103,15 @@ fn bauteil_anders(a: &Bauteil, b: &Bauteil) -> String {
     if a.funktion != b.funktion {
         was.push("andere Funktion");
     }
-    if a.daten != b.daten {
+    if a.wert() != b.wert() {
+        was.push("anderer Wert");
+    }
+    let rest = |t: &Bauteil| {
+        let mut d = t.daten.clone();
+        d.remove(WERT);
+        d
+    };
+    if rest(a) != rest(b) {
         was.push("andere Daten");
     }
     if a.anhaenge != b.anhaenge {
@@ -271,6 +279,30 @@ mod tests {
         assert_eq!(arten, [Art::Anders, Art::Weg, Art::Neu]);
         assert_eq!(v[0].text, "Leitung 7: andere Beschriftung");
         assert_eq!(kurz(&a, &b), "Leitung 7: andere Beschriftung (+2)");
+    }
+
+    #[test]
+    fn anderer_wert() {
+        let mut a = Projekt::neu("P");
+        let blatt = a.blatt_anlegen("Eins");
+        a.symbol_hinzufuegen(crate::SymbolDef {
+            name: "r".into(),
+            kennbuchstabe: "R".into(),
+            art: crate::SymbolArt::Allgemein,
+            pins: Vec::new(),
+            grafik: Vec::new(),
+            quelle: None,
+            verbunden: Vec::new(),
+            einpolig: false,
+        })
+        .unwrap();
+        let lage = crate::Lage::default();
+        let id = a.bauteil_setzen(blatt, "r", "-R1", lage).unwrap();
+        let mut b = a.clone();
+        b.geraet_wert_setzen("-R1", "1k").unwrap();
+        assert_eq!(kurz(&a, &b), "-R1 anderer Wert");
+        b.daten_setzen(id, "strom", "2").unwrap();
+        assert_eq!(kurz(&a, &b), "-R1 anderer Wert, andere Daten");
     }
 
     #[test]

@@ -28,6 +28,10 @@ pub enum Fehler {
     SchieneUnbekannt(Id),
     /// Bauteil gibt es nicht.
     BauteilUnbekannt(Id),
+    /// Gerät mit diesem Kennzeichen gibt es nicht.
+    GeraetUnbekannt(String),
+    /// Klemme oder Unterbrechungspunkt: hat keinen Wert.
+    OhneWert(String),
     /// Leitung gibt es (auf diesem Blatt) nicht.
     LeitungUnbekannt(Id),
     /// Beim Drehen oder Spiegeln dieses Bauteils entstünde eine falsche Verbindung.
@@ -85,6 +89,8 @@ impl fmt::Display for Fehler {
             Fehler::PotenzialDoppelt(n) => write!(f, "Potenzial \"{n}\" gibt es schon"),
             Fehler::SchieneUnbekannt(id) => write!(f, "Schiene {id} gibt es nicht"),
             Fehler::BauteilUnbekannt(id) => write!(f, "Bauteil {id} gibt es nicht"),
+            Fehler::GeraetUnbekannt(k) => write!(f, "Bauteil {k} gibt es nicht"),
+            Fehler::OhneWert(k) => write!(f, "{k}: Klemmen haben keinen Wert"),
             Fehler::LeitungUnbekannt(id) => write!(f, "Leitung {id} gibt es nicht"),
             Fehler::LeitungImWeg(k) => write!(
                 f,

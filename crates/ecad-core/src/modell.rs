@@ -37,6 +37,7 @@ mod umbenennen;
 mod verschieben;
 
 pub use ansichten::{Umbenannt, geraet_von};
+pub use bauteile::WERT;
 pub use drehen::{Getauscht, getauscht_text};
 pub use fehler::Fehler;
 pub use verschieben::Verschiebung;

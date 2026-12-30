@@ -230,6 +230,7 @@ pub fn stueckliste(projekt: &Projekt) -> (String, Value) {
                 "pos": p.pos,
                 "menge": p.menge,
                 "bezeichnung": p.bezeichnung(),
+                "wert": p.wert,
                 "hersteller": a.hersteller,
                 "artikelnummer": a.artikelnummer,
                 "artikel_fehlt": p.artikel.is_none(),

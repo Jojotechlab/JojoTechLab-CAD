@@ -3,15 +3,23 @@
 use ecad_core::{Kupferlage, Laenge, Leiterbahn, Platine, Projekt, Punkt, Via};
 use ecad_io::sexpr::lesen;
 
-use crate::kicad_pcb::kicad_pcb;
 use crate::{grundfootprints, platzieren, uebernehmen};
 
-fn platine() -> Platine {
+/// Export ohne Werte aus dem Schaltplan
+fn kicad_pcb(pl: &Platine) -> String {
+    crate::kicad_pcb::kicad_pcb(&Projekt::neu("Test"), pl)
+}
+
+fn projekt() -> Projekt {
     let mut p = Projekt::neu("Test");
     modul_haus::bastel::beispiel_blatt(&mut p).unwrap();
     let bib = |n: &str| grundfootprints().into_iter().find(|f| f.name == n);
     uebernehmen(&mut p, &bib);
-    let mut pl = p.platine.unwrap();
+    p
+}
+
+fn platine() -> Platine {
+    let mut pl = projekt().platine.unwrap();
     let netz = pl.netze().into_keys().next().unwrap();
     pl.bahnen.push(Leiterbahn {
         netz: netz.clone(),
@@ -87,4 +95,21 @@ fn texte_werden_geschuetzt() {
     let mut pl = platine();
     pl.teile[0].kennzeichen = "-R\"1".into();
     assert!(lesen(&kicad_pcb(&pl)).is_ok());
+}
+
+#[test]
+fn wert_aus_dem_schaltplan_steht_am_footprint() {
+    let mut p = projekt();
+    p.geraet_wert_setzen("-R1", "4k7").unwrap();
+    let t = crate::kicad_pcb::kicad_pcb(&p, p.platine.as_ref().unwrap());
+    let k = lesen(&t).unwrap();
+    let wert = |bmk: &str| {
+        let hat = |t: &ecad_io::sexpr::Knoten| t.text(1) == Some(bmk);
+        let f = k.alle("footprint").find(|f| f.alle("fp_text").any(hat));
+        let mut texte = f.unwrap().alle("fp_text");
+        let v = texte.find(|t| t.text(0) == Some("value")).unwrap();
+        v.text(1).unwrap().to_string()
+    };
+    assert_eq!(wert("-R1"), "4k7");
+    assert_ne!(wert("-P1"), "4k7", "ohne Wert: Name des Footprints");
 }

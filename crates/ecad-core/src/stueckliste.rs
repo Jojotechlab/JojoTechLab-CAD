@@ -6,6 +6,8 @@
 //!   werden zu einer Position zusammengefasst.
 //! - Geräte ohne Artikel werden nach Symbol zusammengefasst ("Artikel fehlt").
 //!   Steht ein Gerät auch im Grundriss, zählt das Symbol von dort.
+//! - Der Wert ("1k") trennt Positionen: Widerstände mit 1k und 10k sind zwei. Nur
+//!   mit Artikelnummer zählt er nicht, dann ist das Teil schon eindeutig.
 
 use std::collections::BTreeMap;
 
@@ -21,6 +23,8 @@ pub struct Position {
     pub artikel: Option<Artikel>,
     /// Symbolname (für Positionen ohne Artikel)
     pub symbol: String,
+    /// Wert, z. B. "1k" ("" = keiner oder Artikelnummer vorhanden)
+    pub wert: String,
     /// Kennzeichen, sortiert, z. B. ["-K1", "-K2"]
     pub kennzeichen: Vec<String>,
     /// Blattnummern ab 1, sortiert
@@ -28,19 +32,37 @@ pub struct Position {
 }
 
 impl Position {
-    /// Text für die Spalte "Bezeichnung".
+    /// Text für die Spalte "Bezeichnung", mit Wert: "widerstand 1k (Artikel fehlt)".
     pub fn bezeichnung(&self) -> String {
-        match &self.artikel {
-            Some(a) => a.bezeichnung.clone(),
-            None => format!("{} (Artikel fehlt)", self.symbol),
+        let name = match &self.artikel {
+            Some(a) => &a.bezeichnung,
+            None => &self.symbol,
+        };
+        let mut t = name.clone();
+        // Steht der Wert schon in der Bezeichnung, dann nicht doppelt
+        let drin = name.split_whitespace().any(|w| w == self.wert);
+        if !self.wert.is_empty() && !drin {
+            t = format!("{t} {}", self.wert);
         }
+        if self.artikel.is_none() {
+            t.push_str(" (Artikel fehlt)");
+        }
+        t
     }
+}
+
+/// Ein Gerät mit allen seinen Teilen.
+struct Geraet<'a> {
+    artikel: Option<&'a Artikel>,
+    symbol: &'a str,
+    wert: &'a str,
+    blaetter: Vec<usize>,
 }
 
 /// Stückliste des ganzen Projekts berechnen.
 pub fn stueckliste(projekt: &Projekt) -> Vec<Position> {
-    // 1. Geräte sammeln: Kennzeichen → (Artikel, Symbol, Blätter)
-    let mut geraete: BTreeMap<&str, (Option<&Artikel>, &str, Vec<usize>)> = BTreeMap::new();
+    // 1. Geräte sammeln, nach Kennzeichen
+    let mut geraete: BTreeMap<&str, Geraet> = BTreeMap::new();
     for (i, blatt) in projekt.blaetter.iter().enumerate() {
         // Unterbrechungspunkte sind kein Gerät
         for teil in blatt
@@ -48,49 +70,57 @@ pub fn stueckliste(projekt: &Projekt) -> Vec<Position> {
             .iter()
             .filter(|t| !projekt.ist_unterbrechung(t))
         {
-            let g = geraete.entry(teil.kennzeichen.as_str()).or_insert((
-                None,
-                teil.symbol.as_str(),
-                Vec::new(),
-            ));
+            let g = geraete
+                .entry(teil.kennzeichen.as_str())
+                .or_insert_with(|| Geraet {
+                    artikel: None,
+                    symbol: teil.symbol.as_str(),
+                    wert: "",
+                    blaetter: Vec::new(),
+                });
             if projekt.ist_einpolig(teil) {
-                g.1 = teil.symbol.as_str();
+                g.symbol = teil.symbol.as_str();
             }
-            // Erster Artikel gewinnt (z. B. an der Spule eingetragen)
-            if g.0.is_none() {
-                g.0 = teil.artikel.as_ref();
+            // Erster Artikel gewinnt (z. B. an der Spule eingetragen), Wert genauso
+            if g.artikel.is_none() {
+                g.artikel = teil.artikel.as_ref();
             }
-            if !g.2.contains(&(i + 1)) {
-                g.2.push(i + 1);
+            if g.wert.is_empty() {
+                g.wert = teil.wert().unwrap_or("");
+            }
+            if !g.blaetter.contains(&(i + 1)) {
+                g.blaetter.push(i + 1);
             }
         }
     }
 
-    // 2. Nach Artikel bzw. Symbol zusammenfassen
-    type Schluessel = (u8, String, String, String);
+    // 2. Nach Artikel bzw. Symbol und nach Wert zusammenfassen
+    type Schluessel<'a> = (u8, &'a str, &'a str, &'a str, (String, u64, String));
     let mut gruppen: BTreeMap<Schluessel, Position> = BTreeMap::new();
-    for (bmk, (artikel, symbol, blaetter)) in geraete {
-        let schluessel = match artikel {
-            Some(a) => (
-                0,
-                a.hersteller.clone(),
-                a.artikelnummer.clone(),
-                a.bezeichnung.clone(),
-            ),
+    for (bmk, mut g) in geraete {
+        if g.artikel
+            .is_some_and(|a| !a.artikelnummer.trim().is_empty())
+        {
+            g.wert = "";
+        }
+        let wert = natuerlich(g.wert); // 1k vor 10k
+        let schluessel = match g.artikel {
+            Some(a) => (0, &*a.hersteller, &*a.artikelnummer, &*a.bezeichnung, wert),
             // Ohne Artikel ans Ende
-            None => (1, symbol.to_string(), String::new(), String::new()),
+            None => (1, g.symbol, "", "", wert),
         };
         let p = gruppen.entry(schluessel).or_insert_with(|| Position {
             pos: 0,
             menge: 0,
-            artikel: artikel.cloned(),
-            symbol: symbol.to_string(),
+            artikel: g.artikel.cloned(),
+            symbol: g.symbol.to_string(),
+            wert: g.wert.to_string(),
             kennzeichen: Vec::new(),
             blaetter: Vec::new(),
         });
         p.menge += 1;
         p.kennzeichen.push(bmk.to_string());
-        for b in blaetter {
+        for b in g.blaetter {
             if !p.blaetter.contains(&b) {
                 p.blaetter.push(b);
             }
@@ -253,6 +283,48 @@ mod tests {
         assert_eq!(liste[0].blaetter, [1, 2]);
         assert_eq!(liste[1].bezeichnung(), "teil (Artikel fehlt)");
         assert_eq!(liste[1].pos, 2);
+    }
+
+    #[test]
+    fn wert_trennt_positionen() {
+        let mut p = projekt();
+        let b = p.blatt_anlegen("Drei");
+        let mut ids = Vec::new();
+        for (i, wert) in ["1k", "10k", "1k", ""].iter().enumerate() {
+            let lage = Lage::bei(Punkt::mm(0, 0));
+            let bmk = format!("-R{}", i + 1);
+            let id = p.bauteil_setzen(b, "teil", bmk, lage).unwrap();
+            p.daten_setzen(id, crate::WERT, wert).unwrap();
+            ids.push(id);
+        }
+        let text = |p: &Projekt| -> Vec<String> {
+            let liste = stueckliste(p);
+            let r = liste.iter().filter(|x| x.kennzeichen[0].starts_with("-R"));
+            r.map(|x| format!("{} {}", x.kennzeichen.join(","), x.bezeichnung()))
+                .collect()
+        };
+        let soll = [
+            "-R1,-R3 teil 1k (Artikel fehlt)",
+            "-R2 teil 10k (Artikel fehlt)",
+        ];
+        assert_eq!(text(&p), soll);
+        // Artikel ohne Nummer: Der Wert trennt weiter, steht aber nicht doppelt da
+        for (id, name) in ids
+            .iter()
+            .zip(["Widerstand", "Widerstand 10k", "Widerstand"])
+        {
+            let a = Artikel {
+                bezeichnung: name.into(),
+                ..Artikel::default()
+            };
+            p.artikel_setzen(*id, Some(a)).unwrap();
+        }
+        assert_eq!(text(&p), ["-R1,-R3 Widerstand 1k", "-R2 Widerstand 10k"]);
+        // Mit Artikelnummer zählt nur noch der Artikel
+        for id in &ids[..3] {
+            p.artikel_setzen(*id, Some(artikel("R-1"))).unwrap();
+        }
+        assert_eq!(text(&p), ["-R1,-R2,-R3 Schütz 24 V"]);
     }
 
     #[test]

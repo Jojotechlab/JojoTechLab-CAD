@@ -2,6 +2,17 @@
 
 use super::*;
 
+/// Name der Angabe „Wert“ in `Bauteil::daten`.
+pub const WERT: &str = "wert";
+
+impl Bauteil {
+    /// Wert am Bauteil, z. B. "1k" oder "B16". Steht unter dem Kennzeichen.
+    pub fn wert(&self) -> Option<&str> {
+        let w = self.daten.get(WERT).map(|w| w.trim());
+        w.filter(|w| !w.is_empty())
+    }
+}
+
 impl Projekt {
     /// Pin-Nummern eines Bauteils (leer, wenn das Symbol fehlt).
     pub fn pins_von<'a>(&'a self, teil: &'a Bauteil) -> Vec<&'a str> {
@@ -20,6 +31,33 @@ impl Projekt {
             t.daten.insert(name.to_string(), wert.trim().to_string());
         }
         Ok(())
+    }
+
+    /// Kann das Bauteil einen Wert haben? Klemmen und Unterbrechungspunkte nicht.
+    pub fn hat_wert(&self, teil: &Bauteil) -> bool {
+        let art = self.symbole.get(&teil.symbol).map(|s| s.art);
+        !matches!(art, Some(SymbolArt::Klemme | SymbolArt::Unterbrechung))
+    }
+
+    /// Wert eines Geräts setzen, z. B. "1k" (leer = löschen). Hat das Gerät mehrere
+    /// Teile: dort, wo schon ein Wert steht, sonst an der Spule, sonst am ersten Teil.
+    pub fn geraet_wert_setzen(&mut self, kennzeichen: &str, wert: &str) -> Result<(), Fehler> {
+        let alle = self.blaetter.iter().flat_map(|b| &b.bauteile);
+        let teile: Vec<&Bauteil> = alle.filter(|t| t.kennzeichen == kennzeichen).collect();
+        let spule = |t: &Bauteil| {
+            let symbol = self.symbole.get(&t.symbol);
+            symbol.is_some_and(|s| s.art == SymbolArt::Spule)
+        };
+        let teil = teile
+            .iter()
+            .find(|t| t.wert().is_some())
+            .or_else(|| teile.iter().find(|t| spule(t)))
+            .or(teile.first())
+            .ok_or_else(|| Fehler::GeraetUnbekannt(kennzeichen.to_string()))?;
+        if !self.hat_wert(teil) {
+            return Err(Fehler::OhneWert(kennzeichen.to_string()));
+        }
+        self.daten_setzen(teil.id, WERT, wert)
     }
 
     /// Fotos und Datenblätter eines Bauteils (ganze Liste).
