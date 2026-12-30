@@ -29,6 +29,7 @@ pub const AKTIONEN: &[&str] = &[
     "schiene_setzen",
     "bauteil_verschieben",
     "bauteil_drehen",
+    "bauteil_spiegeln",
     "bauteil_loeschen",
     "leitung_loeschen",
 ];
@@ -94,8 +95,19 @@ fn aktion(p: &mut Projekt, a: &Value) -> Result<String, String> {
         }
         "bauteil_drehen" => {
             let (id, k) = bauteil(p, a)?;
-            p.bauteil_drehen(id).map_err(|e| e.to_string())?;
-            Ok(format!("{k} um 90° gedreht"))
+            let getauscht = p.bauteil_drehen(id).map_err(|e| e.to_string())?;
+            Ok(format!("{k} um 90° gedreht{}", tausch_hinweis(&getauscht)))
+        }
+        "bauteil_spiegeln" => {
+            let (id, k) = bauteil(p, a)?;
+            let seitlich = match a.get("richtung").and_then(Value::as_str) {
+                None | Some("seitlich") => true,
+                Some("hoch") => false,
+                Some(r) => return Err(format!("richtung \"{r}\": erlaubt seitlich, hoch")),
+            };
+            let getauscht = p.bauteil_spiegeln(id, seitlich);
+            let hinweis = tausch_hinweis(&getauscht.map_err(|e| e.to_string())?);
+            Ok(format!("{k} gespiegelt{hinweis}"))
         }
         "bauteil_loeschen" => {
             let (id, k) = bauteil(p, a)?;
@@ -123,6 +135,15 @@ fn aktion(p: &mut Projekt, a: &Value) -> Result<String, String> {
             AKTIONEN.join(", ")
         )),
     }
+}
+
+/// Leitungen bleiben liegen, wenn Anschlüsse nur die Plätze tauschen: dazusagen.
+fn tausch_hinweis(getauscht: &ecad_core::Getauscht) -> String {
+    if getauscht.is_empty() {
+        return String::new();
+    }
+    let paare = ecad_core::getauscht_text(getauscht);
+    format!(". Achtung, Anschlüsse getauscht ({paare}): Leitungen prüfen")
 }
 
 /// `bauteil_setzen`: Symbol (aus Plan oder Bibliothek) auf ein Blatt.

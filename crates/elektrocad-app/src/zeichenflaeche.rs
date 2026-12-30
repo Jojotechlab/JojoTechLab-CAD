@@ -107,7 +107,6 @@ impl ElektroCadApp {
         };
         let linie = Stroke::new(1.6_f32, tinte);
         let bauteil = Stroke::new(1.4_f32, tinte);
-        let text_farbe = tinte;
         maler.rect_filled(flaeche, 0.0, hintergrund);
 
         let format = self.projekt.format_von(self.blatt);
@@ -327,127 +326,38 @@ impl ElektroCadApp {
                     rechts = rechts.max(form.grenzen().1.x);
                     self.form_zeichnen(&maler, mitte, &form, strich, papier_farbe);
                 }
-                // Anschlussnummern (13/14, A1/A2 …) neben den Pins, nicht bei Klemmen
+            }
+            // Anschlussnummern, Kennzeichen, Kontaktspiegel … wie im PDF
+            let leer = (Vec::new(), String::new());
+            let (mut spiegel, mut querverweis) = (&leer.0, &leer.1);
+            if !verborgen.querverweise {
+                spiegel = self.spiegel.get(&teil.id).unwrap_or(spiegel);
+                querverweis = self.querverweise.get(&teil.id).unwrap_or(querverweis);
+            }
+            let angaben = ecad_core::blattbild::Angaben {
+                rechts,
                 // Haus-Symbole (einpolig) ohne Nummern: wirkt sonst unruhig
-                let haus = modul_haus::ohne_anschlussnummern(&teil.symbol);
-                if symbol.art != SymbolArt::Klemme && !haus {
-                    for pin in &symbol.pins {
-                        let innen = if pin.position.y.0 < 0 { 1.75 } else { -1.75 };
-                        // Pin-Name (wenn eingeschaltet) rechts neben dem Pin
-                        if pin.name_zeigen && !pin.name.is_empty() {
-                            let q = Punkt::neu(
-                                pin.position.x + Laenge::mm_f(0.75),
-                                pin.position.y + Laenge::mm_f(innen),
-                            );
-                            self.text(
-                                &maler,
-                                mitte,
-                                teil.lage.anwenden(q),
-                                Align2::LEFT_CENTER,
-                                &pin.name,
-                                1.8,
-                                text_farbe,
-                            );
-                        }
-                        if pin.nummer_aus {
-                            continue;
-                        }
-                        let p = Punkt::neu(
-                            pin.position.x - Laenge::mm_f(0.75),
-                            pin.position.y + Laenge::mm_f(innen),
-                        );
-                        self.text(
-                            &maler,
-                            mitte,
-                            teil.lage.anwenden(p),
-                            Align2::RIGHT_CENTER,
-                            teil.pin_nummer(pin),
-                            1.8,
-                            text_farbe,
-                        );
-                    }
-                }
-            }
-            rechts = rechts + Laenge::mm_f(1.5);
-            if symbol.art == SymbolArt::Klemme {
-                // Klemme: rechts nur die Nummer, links einmal die Leiste (wie "-X1  1 2 3")
-                let (leiste, nummer) = teil
-                    .kennzeichen
-                    .rsplit_once(':')
-                    .unwrap_or((teil.kennzeichen.as_str(), ""));
+                ohne_nummern: modul_haus::ohne_anschlussnummern(&teil.symbol),
+                anfang: &anfang,
+                spiegel,
+                querverweis,
+            };
+            ecad_core::blattbild::bauteil_texte(symbol, teil, &angaben, |t| {
+                let farbe = match t.blau {
+                    true => self.auf_papier(Color32::from_rgb(30, 90, 200)),
+                    false => tinte,
+                };
+                let ausrichtung = malen::ausrichtung(t.waagerecht, t.senkrecht);
                 self.text(
                     &maler,
                     mitte,
-                    Punkt::neu(rechts, pos.y),
-                    Align2::LEFT_CENTER,
-                    nummer,
-                    2.0,
-                    text_farbe,
+                    t.position,
+                    ausrichtung,
+                    t.text,
+                    t.hoehe,
+                    farbe,
                 );
-                if anfang.ist_anfang(leiste, pos) {
-                    let links = Punkt::neu(pos.x - Laenge::mm_f(2.5), pos.y);
-                    self.text(
-                        &maler,
-                        mitte,
-                        links,
-                        Align2::RIGHT_CENTER,
-                        leiste,
-                        2.5,
-                        text_farbe,
-                    );
-                }
-            } else {
-                self.text(
-                    &maler,
-                    mitte,
-                    Punkt::neu(rechts, pos.y),
-                    Align2::LEFT_CENTER,
-                    &teil.kennzeichen,
-                    2.5,
-                    text_farbe,
-                );
-            }
-            // Unter dem Kennzeichen, Zeile für Zeile: Stromkreis, Kontaktspiegel
-            // (Spule), Querverweis (Kontakt, Grundriss <-> Stromlaufplan)
-            let mut zeile = Punkt::neu(rechts, pos.y + Laenge::mm_f(2.0));
-            // Stromkreis (Hausinstallation) klein in Blau unter dem Kennzeichen
-            if let Some(k) = &teil.stromkreis {
-                self.text(
-                    &maler,
-                    mitte,
-                    zeile + Punkt::neu(Laenge(0), Laenge::mm_f(0.75)),
-                    Align2::LEFT_CENTER,
-                    k,
-                    2.0,
-                    self.auf_papier(Color32::from_rgb(30, 90, 200)),
-                );
-                zeile.y = zeile.y + Laenge::mm_f(2.25);
-            }
-            if verborgen.querverweise {
-                continue;
-            }
-            if let Some(liste) = self.spiegel.get(&teil.id) {
-                for k in liste {
-                    let art = if k.art == SymbolArt::Oeffner {
-                        "Ö"
-                    } else {
-                        "S"
-                    };
-                    self.text(
-                        &maler,
-                        mitte,
-                        zeile,
-                        Align2::LEFT_TOP,
-                        &format!("{art}  {}  {}", k.pins, k.verweis),
-                        2.2,
-                        text_farbe,
-                    );
-                    zeile.y = zeile.y + Laenge::mm(3);
-                }
-            }
-            if let Some(v) = self.querverweise.get(&teil.id) {
-                self.text(&maler, mitte, zeile, Align2::LEFT_TOP, v, 2.2, text_farbe);
-            }
+            });
         }
 
         if !verborgen.beschriftung {

@@ -3,12 +3,14 @@
 //! Ohne GUI. Wird für den PDF-Export benutzt (später auch SVG/Handy-Betrachter).
 //! Inhalt wie am Bildschirm, aber ohne Raster, Auswahl und Warn-Markierungen.
 
+mod bauteil_texte;
 mod formblatt;
 mod inhalt;
 mod schienen;
 #[cfg(test)]
 mod tests;
 
+pub use bauteil_texte::{Angaben, BauteilText, bauteil_texte};
 pub use formblatt::{element, formblatt_elemente};
 pub use schienen::{SchienenText, schienen_texte};
 

@@ -83,7 +83,9 @@ fn bauteil_anders(a: &Bauteil, b: &Bauteil) -> String {
     if a.lage.position != b.lage.position {
         was.push("verschoben");
     }
-    if (a.lage.drehung, a.lage.gespiegelt) != (b.lage.drehung, b.lage.gespiegelt) {
+    if a.lage.gespiegelt != b.lage.gespiegelt {
+        was.push("gespiegelt");
+    } else if a.lage.drehung != b.lage.drehung {
         was.push("gedreht");
     }
     if a.symbol != b.symbol {

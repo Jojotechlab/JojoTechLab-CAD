@@ -81,8 +81,10 @@ fn verschieben_und_querverweise() {
 #[test]
 fn loeschen_bis_auf_das_letzte() {
     let (mut p, [b1, b2, b3]) = plan();
-    let mut platine = Platine::default();
-    platine.blaetter = vec![b1, b2];
+    let platine = Platine {
+        blaetter: vec![b1, b2],
+        ..Default::default()
+    };
     p.platine = Some(platine);
     let weg = p.blatt_loeschen(b2).unwrap();
     assert_eq!(weg.name, "Zwei");

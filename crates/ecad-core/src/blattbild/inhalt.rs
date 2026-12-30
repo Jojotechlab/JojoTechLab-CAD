@@ -1,15 +1,19 @@
 //! Inhalt eines Blatts: Schienen, Räume, Leitungen, Bauteile mit Texten.
 //! Folgt der Bildschirm-Darstellung (elektrocad-app, zeichenflaeche.rs).
 
-use super::{Element, GRAU, Rgb, Senkrecht as S, TINTE, Waagerecht as W, mm, text};
+use super::{
+    Angaben, Element, GRAU, Rgb, Senkrecht as S, TINTE, Waagerecht as W, bauteil_texte, mm, text,
+};
 use crate::geraete::Leistenanfang;
 use crate::grafik::Form;
-use crate::{Id, Laenge, Projekt, Punkt, SymbolArt, geometrie, strecken};
+use crate::{Id, Laenge, Projekt, Punkt, geometrie, strecken};
 
 /// Strichbreiten in mm.
 const SCHIENE: f64 = 0.5;
 const STRICH: f64 = 0.35;
 const WAND: f64 = 0.8;
+/// Name des Stromkreises am Bauteil.
+const STROMKREIS: Rgb = (30, 90, 200);
 
 pub(super) fn inhalt(
     e: &mut Vec<Element>,
@@ -181,81 +185,27 @@ fn bauteil(
             rechts = rechts.max(form.grenzen().1.x);
             form_element(e, &form);
         }
-        if symbol.art != SymbolArt::Klemme && !ohne_nummern(&teil.symbol) {
-            for pin in &symbol.pins {
-                let innen = if pin.position.y.0 < 0 { 1.75 } else { -1.75 };
-                if pin.name_zeigen && !pin.name.is_empty() {
-                    let q = pin.position + Punkt::mm_f(0.75, innen);
-                    let q = mm(teil.lage.anwenden(q));
-                    e.extend(text(q, &pin.name, 1.8, TINTE, W::Links, S::Mitte));
-                }
-                if !pin.nummer_aus {
-                    let q = pin.position + Punkt::mm_f(-0.75, innen);
-                    let q = mm(teil.lage.anwenden(q));
-                    e.extend(text(
-                        q,
-                        teil.pin_nummer(pin),
-                        1.8,
-                        TINTE,
-                        W::Rechts,
-                        S::Mitte,
-                    ));
-                }
-            }
-        }
     }
-    let x = rechts.als_mm() + 1.5;
-    let y = pos.y.als_mm();
-    if symbol.art == SymbolArt::Klemme {
-        // Klemme: rechts die Nummer, links einmal die Leiste ("-X1  1 2 3")
-        let (leiste, nummer) = teil
-            .kennzeichen
-            .rsplit_once(':')
-            .unwrap_or((teil.kennzeichen.as_str(), ""));
-        e.extend(text((x, y), nummer, 2.0, TINTE, W::Links, S::Mitte));
-        if anfang.ist_anfang(leiste, pos) {
-            let p = (pos.x.als_mm() - 2.5, y);
-            e.extend(text(p, leiste, 2.5, TINTE, W::Rechts, S::Mitte));
-        }
+    let (spiegel, querverweis) = if verweise {
+        (
+            geraete.kontaktspiegel(teil.id),
+            geraete.querverweis(teil.id),
+        )
     } else {
-        e.extend(text(
-            (x, y),
-            &teil.kennzeichen,
-            2.5,
-            TINTE,
-            W::Links,
-            S::Mitte,
-        ));
-    }
-    // Unter dem Kennzeichen, Zeile für Zeile: Stromkreis, Kontaktspiegel (Spule),
-    // Querverweis (Kontakt, Grundriss <-> Stromlaufplan)
-    let mut zeile = y + 2.0;
-    if let Some(k) = &teil.stromkreis {
-        e.extend(text(
-            (x, zeile + 0.75),
-            k,
-            2.0,
-            (30, 90, 200),
-            W::Links,
-            S::Mitte,
-        ));
-        zeile += 2.25;
-    }
-    if !verweise {
-        return;
-    }
-    for k in geraete.kontaktspiegel(teil.id) {
-        let art = if k.art == SymbolArt::Oeffner {
-            "Ö"
-        } else {
-            "S"
-        };
-        let inhalt = format!("{art}  {}  {}", k.pins, k.verweis);
-        e.extend(text((x, zeile), &inhalt, 2.2, TINTE, W::Links, S::Oben));
-        zeile += 3.0;
-    }
-    let v = geraete.querverweis(teil.id);
-    e.extend(text((x, zeile), &v, 2.2, TINTE, W::Links, S::Oben));
+        Default::default()
+    };
+    let angaben = Angaben {
+        rechts,
+        ohne_nummern: ohne_nummern(&teil.symbol),
+        anfang,
+        spiegel: &spiegel,
+        querverweis: &querverweis,
+    };
+    bauteil_texte(symbol, teil, &angaben, |t| {
+        let farbe = if t.blau { STROMKREIS } else { TINTE };
+        let p = mm(t.position);
+        e.extend(text(p, t.text, t.hoehe, farbe, t.waagerecht, t.senkrecht));
+    });
 }
 
 /// Eine Grundform des Symbols (schon platziert) als Element.

@@ -30,6 +30,8 @@ pub enum Fehler {
     BauteilUnbekannt(Id),
     /// Leitung gibt es (auf diesem Blatt) nicht.
     LeitungUnbekannt(Id),
+    /// Beim Drehen oder Spiegeln dieses Bauteils entstünde eine falsche Verbindung.
+    LeitungImWeg(String),
     /// Kennzeichen ist leer.
     KennzeichenLeer,
     /// Stromkreis mit diesem Namen gibt es nicht.
@@ -84,6 +86,11 @@ impl fmt::Display for Fehler {
             Fehler::SchieneUnbekannt(id) => write!(f, "Schiene {id} gibt es nicht"),
             Fehler::BauteilUnbekannt(id) => write!(f, "Bauteil {id} gibt es nicht"),
             Fehler::LeitungUnbekannt(id) => write!(f, "Leitung {id} gibt es nicht"),
+            Fehler::LeitungImWeg(k) => write!(
+                f,
+                "Geht hier nicht: Leitungen an {k} würden sich falsch verbinden. \
+                 Erst diese Leitungen löschen"
+            ),
             Fehler::KennzeichenLeer => write!(f, "Kennzeichen darf nicht leer sein"),
             Fehler::StromkreisUnbekannt(n) => write!(f, "Stromkreis \"{n}\" gibt es nicht"),
             Fehler::StromkreisDoppelt(n) => write!(f, "Stromkreis \"{n}\" gibt es schon"),

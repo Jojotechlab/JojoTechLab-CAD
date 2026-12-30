@@ -93,6 +93,8 @@ fn probe_verschieben_loeschen() {
         json!([
             {"tun": "bauteil_verschieben", "kennzeichen": "-K1", "x": 70, "y": 50},
             {"tun": "bauteil_drehen", "kennzeichen": "-K1"},
+            {"tun": "bauteil_spiegeln", "kennzeichen": "-K1"},
+            {"tun": "bauteil_spiegeln", "kennzeichen": "-K1", "richtung": "hoch"},
             {"tun": "leitung_ziehen", "von": [20, 20], "nach": [40, 40]},
             {"tun": "leitung_loeschen", "bei": [20, 30]},
             {"tun": "blatt_anlegen", "name": "Steuerung"}

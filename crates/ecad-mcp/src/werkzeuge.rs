@@ -190,6 +190,7 @@ bauteil_setzen {blatt, symbol, x, y, kennzeichen?, drehung? 0/90/180/270, gespie
 leitung_ziehen {blatt, von, nach, ueber?} mit von/nach = \"-K1:A1\" (Pin; Klemme: \"-X1:3:1\"), [x, y] oder {\"schiene\": \"L1\"}; ohne ueber kommt ein Knick · \
 schiene_setzen {blatt, potenzial, y} · \
 bauteil_verschieben {kennzeichen, symbol?, x, y} · bauteil_drehen {kennzeichen, symbol?} · \
+bauteil_spiegeln {kennzeichen, symbol?, richtung? \"seitlich\" (links/rechts) oder \"hoch\" (oben/unten)} · \
 bauteil_loeschen {kennzeichen, symbol?} · leitung_loeschen {blatt, bei: [x, y]}. \
 Danach plan_ansehen. Sicherheit: Pläne prüft immer eine Elektrofachkraft.";
 

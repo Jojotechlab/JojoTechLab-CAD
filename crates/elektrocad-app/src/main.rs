@@ -20,6 +20,7 @@ mod berechnen;
 mod blaetter_baum;
 mod bmk_fenster;
 mod datei;
+mod drehen;
 mod eigenschaften;
 mod eingabe;
 mod einstellungen;

@@ -167,15 +167,6 @@ impl ElektroCadApp {
         self.geaendert = true;
     }
 
-    /// Markiertes Bauteil um 90° drehen.
-    pub(crate) fn auswahl_drehen(&mut self) {
-        if let Some(Treffer::Bauteil(id)) = self.auswahl {
-            self.verlauf.merken(&self.projekt);
-            let _ = self.projekt.bauteil_drehen(id);
-            self.geaendert = true;
-        }
-    }
-
     fn symbol_ist_klemme(&self) -> bool {
         self.projekt
             .symbole
@@ -348,14 +339,12 @@ impl ElektroCadApp {
                     ui.end_row();
                 });
                 self.bauteil_zusatz(ui, id);
-                ui.horizontal(|ui| {
-                    if ui.button("Drehen (R)").clicked() {
-                        self.auswahl_drehen();
-                    }
-                    if ui.button("Löschen (Entf)").clicked() {
-                        self.auswahl_loeschen();
-                    }
-                });
+                if let Some(b) = ui.horizontal(drehen::knoepfe).inner {
+                    self.auswahl_bewegen(b);
+                }
+                if ui.button("Löschen (Entf)").clicked() {
+                    self.auswahl_loeschen();
+                }
                 if self.zeigt(Funktion::SymbolEditor) && ui.button("Symbol bearbeiten …").clicked()
                 {
                     self.symbol_bearbeiten(&t.symbol);

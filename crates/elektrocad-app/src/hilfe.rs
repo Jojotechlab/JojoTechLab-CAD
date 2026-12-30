@@ -14,6 +14,7 @@ const TASTEN: [(&str, &[(&str, &str)]); 4] = [
             ("Ziehen auf leerer Fläche", "mehrere Teile markieren"),
             ("Umschalt + Klick", "Teil dazu oder weg"),
             ("R", "drehen"),
+            ("H / V", "spiegeln: links/rechts, oben/unten"),
             ("Entf", "löschen"),
             ("Pfeile", "einen Rasterschritt schieben"),
             ("Enter / Doppelklick", "Leitung fertig"),

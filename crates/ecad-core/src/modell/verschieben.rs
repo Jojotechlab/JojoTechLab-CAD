@@ -1,4 +1,4 @@
-//! Bauteile schieben und drehen; angeschlossene Leitungen gehen mit.
+//! Bauteile schieben; angeschlossene Leitungen gehen mit (drehen: siehe `drehen`).
 
 use super::bauteile::{ende_ziehen, vereinfachen};
 use super::*;
@@ -26,15 +26,6 @@ impl Verschiebung {
 }
 
 impl Projekt {
-    /// Bauteil um 90° weiterdrehen. Angeschlossene Leitungen gehen mit.
-    pub fn bauteil_drehen(&mut self, id: Id) -> Result<(), Fehler> {
-        let vorher = self.pin_punkte(id);
-        let t = self.bauteil_mut(id)?;
-        t.lage.drehung = t.lage.drehung.weiter();
-        self.leitungen_nachziehen(id, &vorher);
-        Ok(())
-    }
-
     /// Bauteil an eine neue Position schieben. Angeschlossene Leitungen gehen mit.
     pub fn bauteil_verschieben(&mut self, id: Id, position: Punkt) -> Result<(), Fehler> {
         let vorher = self.pin_punkte(id);
@@ -99,7 +90,7 @@ impl Projekt {
             .unwrap_or_default()
     }
 
-    fn pin_punkte_von(&self, t: &Bauteil) -> impl Iterator<Item = Punkt> {
+    pub(super) fn pin_punkte_von(&self, t: &Bauteil) -> impl Iterator<Item = Punkt> {
         let pins = self.symbole.get(&t.symbol).map(|s| s.pins.as_slice());
         let lage = t.lage;
         pins.unwrap_or_default()
@@ -164,7 +155,7 @@ impl Projekt {
     /// Eine Leitung der Länge 0 ist unsichtbar: weg damit, weil sich die
     /// Anschlüsse direkt berühren. Nur wenn sie doch etwas verbindet (Pin mitten
     /// auf einer anderen Leitung), bleibt sie als Verbindungspunkt.
-    fn leitung_ohne_laenge_entfernen(&mut self, nr: usize, leitung: Id) {
+    pub(super) fn leitung_ohne_laenge_entfernen(&mut self, nr: usize, leitung: Id) {
         let blatt = self.blaetter[nr].id;
         let vorher = self.verbindungen(blatt);
         let alt = self.blaetter[nr].leitungen.clone();

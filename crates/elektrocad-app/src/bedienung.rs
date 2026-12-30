@@ -22,13 +22,12 @@ impl ElektroCadApp {
             return;
         }
         self.gruppe_tasten(ctx);
-        let (esc, enter, entf, r, z, y) = ctx.input(|i| {
+        let (esc, enter, entf, z, y) = ctx.input(|i| {
             let strg = i.modifiers.command;
             (
                 i.key_pressed(egui::Key::Escape),
                 i.key_pressed(egui::Key::Enter),
                 i.key_pressed(egui::Key::Delete) || i.key_pressed(egui::Key::Backspace),
-                i.key_pressed(egui::Key::R) && !strg,
                 strg && i.key_pressed(egui::Key::Z) && !i.modifiers.shift,
                 strg && (i.key_pressed(egui::Key::Y)
                     || (i.modifiers.shift && i.key_pressed(egui::Key::Z))),
@@ -60,8 +59,8 @@ impl ElektroCadApp {
         if entf {
             self.auswahl_loeschen();
         }
-        if r {
-            self.auswahl_drehen();
+        if let Some(b) = drehen::taste(ctx) {
+            self.auswahl_bewegen(b);
         }
         if z {
             self.rueckgaengig(false);
@@ -236,9 +235,9 @@ impl ElektroCadApp {
                         self.auswahl_setzen(t);
                         ui.close();
                     }
-                    if ui.button("Drehen (R)").clicked() {
+                    if let Some(b) = drehen::knoepfe(ui) {
                         self.auswahl_setzen(t);
-                        self.auswahl_drehen();
+                        self.auswahl_bewegen(b);
                         ui.close();
                     }
                     if let Treffer::Bauteil(id) = t

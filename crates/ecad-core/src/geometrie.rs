@@ -172,6 +172,19 @@ impl Lage {
         }
     }
 
+    /// Spiegeln, wie man es auf dem Blatt sieht: `seitlich` tauscht links und
+    /// rechts, sonst oben und unten. Eine Drehung läuft danach andersherum.
+    pub fn spiegeln(&mut self, seitlich: bool) {
+        use Drehung::*;
+        self.gespiegelt = !self.gespiegelt;
+        self.drehung = match (self.drehung, seitlich) {
+            (Grad0, true) | (Grad180, false) => Grad0,
+            (Grad180, true) | (Grad0, false) => Grad180,
+            (Grad270, true) | (Grad90, false) => Grad90,
+            (Grad90, true) | (Grad270, false) => Grad270,
+        };
+    }
+
     /// Einen Punkt aus Symbol-Koordinaten in Blatt-Koordinaten umrechnen.
     /// Reihenfolge: spiegeln, drehen, verschieben.
     pub fn anwenden(&self, p: Punkt) -> Punkt {

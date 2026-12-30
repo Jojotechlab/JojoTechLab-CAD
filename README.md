@@ -23,6 +23,8 @@ Schaltpläne und Platinen in einem Programm. Offline, ohne Konto, in Rust geschr
 
 - Symbole setzen, Leitungen ziehen, Einrasten an Anschlüssen
 - Mehrere Blätter mit Rahmen und Schriftfeld (A4 quer als Standard)
+- Blätter kopieren, mit der Maus sortieren und löschen, Querverweise passen sich an
+- Bauteile drehen und spiegeln, die Leitungen bleiben richtig verbunden
 - Querverweise und Kontaktspiegel automatisch, von Hand änderbar
 - Symbol-Editor und eigene Symbole für alle Projekte
 - KiCad-Symbole importieren (`.kicad_sym`)
@@ -148,6 +150,7 @@ Eine Stufe blendet nur Werkzeuge aus. Plan und Warnungen bleiben immer sichtbar.
 | G | feines Raster an/aus |
 | F1 | Liste der Tasten |
 | R | drehen |
+| H / V | spiegeln (links/rechts, oben/unten) |
 | Pfeiltasten | markiertes Bauteil schieben |
 | Entf | löschen |
 | Strg+Z / Strg+Y | rückgängig / wiederholen |

@@ -107,7 +107,7 @@ impl ElektroCadApp {
                 _ if self.fb.an => fb_tipp,
                 "Symbol" if gegenstueck.is_some() => gegenstueck.as_deref().unwrap_or_default(),
                 "Auswahl" => {
-                    "Klicken = markieren, ziehen = verschieben, R = drehen, Entf = löschen, F1 = Tasten"
+                    "Klick = markieren, ziehen = schieben, R = drehen, H/V = spiegeln, Entf = löschen, F1 = Tasten"
                 }
                 "Symbol" => "Klicken = Symbol setzen",
                 "Text" => "Klicken = Text setzen, dann rechts schreiben",
