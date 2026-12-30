@@ -48,6 +48,7 @@ pub fn erneuern(pfad: &Path, namen: &[&str], probe: bool) -> Result<String, Stri
             continue;
         }
         match p.symbol_erneuern(eingebaut()[&u.symbol].clone()) {
+            Ok(0) => neu += &zeile(", nicht benutzt"),
             Ok(1) => neu += &zeile(", 1 Bauteil"),
             Ok(anzahl) => neu += &zeile(&format!(", {anzahl} Bauteile")),
             Err(e) => bleibt += &format!("  {e}\n"),

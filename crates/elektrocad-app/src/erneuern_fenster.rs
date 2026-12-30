@@ -23,12 +23,15 @@ pub(crate) struct ErneuernFenster {
 
 impl ElektroCadApp {
     /// Anderer Plan: Hinweis zählen, alte Meldung und Haken vergessen. Gemeint sind nur
-    /// eingebaute Symbole, die noch die gleichen Anschlüsse haben.
+    /// eingebaute Symbole, die der Plan benutzt und die noch die gleichen Anschlüsse haben.
     pub(crate) fn alte_symbole_zaehlen(&mut self) {
         let alt = self.projekt.symbole_vergleichen(vorschau::eingebaut);
         self.mehr.erneuern = ErneuernFenster {
             offen: self.mehr.erneuern.offen,
-            hinweis: alt.iter().filter(|u| u.gleiche_anschluesse()).count(),
+            hinweis: alt
+                .iter()
+                .filter(|u| u.bauteile > 0 && u.gleiche_anschluesse())
+                .count(),
             ..Default::default()
         };
     }
@@ -190,21 +193,20 @@ mod tests {
         let mut app = app();
         app.alte_symbole_zaehlen();
         assert_eq!(app.mehr.erneuern.hinweis, 0, "neuer Plan ist aktuell");
-        // Alter Plan: Öffner anders gezeichnet, Lampe mit anderen Anschlüssen
-        app.projekt
-            .symbole
-            .get_mut("oeffner")
-            .unwrap()
-            .grafik
-            .clear();
+        // Alter Plan: Schließer und Öffner anders gezeichnet, Lampe mit anderen
+        // Anschlüssen. Den Öffner benutzt der Plan nicht, er zählt nicht mit.
+        for name in ["schliesser", "oeffner"] {
+            let s = app.projekt.symbole.get_mut(name).unwrap();
+            s.grafik.clear();
+        }
         let lampe = app.projekt.symbole.get_mut("lampe").unwrap();
         lampe.pins.pop();
         app.alte_symbole_zaehlen();
         assert_eq!(app.mehr.erneuern.hinweis, 1);
         let alt = app.projekt.clone();
-        app.symbole_erneuern(&["oeffner"]);
-        let neu = &app.projekt.symbole["oeffner"];
-        assert_eq!(Some(neu), vorschau::eingebaut("oeffner"));
+        app.symbole_erneuern(&["schliesser"]);
+        let neu = &app.projekt.symbole["schliesser"];
+        assert_eq!(Some(neu), vorschau::eingebaut("schliesser"));
         assert_eq!(app.projekt.blaetter, alt.blaetter);
         assert!(app.geaendert);
         let meldung = app.mehr.erneuern.meldung.clone().unwrap();
