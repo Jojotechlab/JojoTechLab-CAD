@@ -115,7 +115,7 @@ pub fn symbol_vorschau(
                 hoehe,
             } => {
                 let px = hoehe.als_mm() as f32 * massstab;
-                if px >= 6.0 {
+                if px >= 5.0 {
                     maler.text(
                         zu_bild(*position),
                         Align2::CENTER_CENTER,

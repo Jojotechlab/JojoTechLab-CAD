@@ -96,11 +96,7 @@ pub fn bauteil_texte(
         y = y + Laenge::mm_f(2.25);
     }
     for k in angaben.spiegel {
-        let art = match k.art {
-            SymbolArt::Oeffner => "Ö",
-            _ => "S",
-        };
-        let inhalt = format!("{art}  {}  {}", k.pins, k.verweis);
+        let inhalt = format!("{}  {}  {}", k.art.kurz(), k.pins, k.verweis);
         text(Punkt::neu(x, y), &inhalt, 2.2, W::Links, S::Oben, false);
         y = y + Laenge::mm(3);
     }
@@ -122,7 +118,7 @@ fn am_anschluss(lage: &Lage, pin: Punkt, links: bool) -> (Punkt, W) {
         return (p + d, ausrichtung);
     }
     // Leitung waagerecht: Text darüber oder darunter, beginnt am Anschluss
-    let rand = 0.5 * d.x.0.signum() as f64;
+    let rand = 0.25 * d.x.0.signum() as f64;
     let neben = 1.25 * d.y.0.signum() as f64;
     (p + Punkt::mm_f(rand, neben), ausrichtung)
 }

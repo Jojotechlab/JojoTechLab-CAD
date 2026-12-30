@@ -216,7 +216,8 @@ impl Projekt {
                 z.insert((String::new(), name), i);
             }
         }
-        for (i, a) in liste.offene_pins.into_iter().enumerate() {
+        let frei = liste.offene_pins.into_iter().chain(liste.ungenutzt);
+        for (i, a) in frei.enumerate() {
             z.insert((a.kennzeichen, a.pin), liste.netze.len() + i);
         }
         z

@@ -61,6 +61,14 @@ impl Form {
         }
     }
 
+    /// Gefüllter Kreis.
+    pub fn scheibe_mm(mitte: (f64, f64), radius: f64) -> Form {
+        Form::Scheibe {
+            mitte: mm(mitte.0, mitte.1),
+            radius: Laenge::mm_f(radius),
+        }
+    }
+
     pub fn text_mm(position: (f64, f64), text: &str, hoehe: f64) -> Form {
         Form::Text {
             position: mm(position.0, position.1),

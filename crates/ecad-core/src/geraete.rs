@@ -24,7 +24,7 @@ use crate::verweise::anzeigen;
 pub struct KontaktEintrag {
     pub bauteil: Id,
     pub art: SymbolArt,
-    /// Anschlusspaar, z. B. "13/14"
+    /// Anschlüsse des Kontakts, z. B. "13/14" oder beim Wechsler "11/12/14"
     pub pins: String,
     /// Wo der Kontakt steht, z. B. "3.B4"
     pub verweis: String,
@@ -218,12 +218,12 @@ impl<'a> Geraete<'a> {
             if !art.ist_kontakt() {
                 continue;
             }
-            // Pins paarweise: 1/2, 3/4, 5/6 …
-            for paar in self.projekt.pins_von(t).chunks(2) {
+            // Pins paarweise: 1/2, 3/4, 5/6 … (Wechsler zu dritt: 11/12/14)
+            for kontakt in self.projekt.pins_von(t).chunks(art.pins_je_kontakt()) {
                 liste.push(KontaktEintrag {
                     bauteil: t.id,
                     art,
-                    pins: paar.join("/"),
+                    pins: kontakt.join("/"),
                     verweis: adresse(self.projekt, i, t),
                 });
             }

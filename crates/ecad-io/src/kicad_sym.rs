@@ -160,7 +160,8 @@ fn symbol_umwandeln(
             == Some("outline")
     };
     let mut texte = Vec::new();
-    let mut pins: Vec<(String, (f64, f64), PinArt, String)> = Vec::new();
+    // Anschlüsse, der Ort noch in mm wie in der Datei
+    let mut pins: Vec<((f64, f64), PinDef)> = Vec::new();
     // Symbol-weite Schalter: (pin_numbers hide) / (pin_names hide)
     let versteckt = |was: &str| {
         s.kind(was).is_some_and(|k| {
@@ -271,7 +272,15 @@ fn symbol_umwandeln(
                         .filter(|n| *n != "~")
                         .unwrap_or("")
                         .to_string();
-                    pins.push((nummer, anschluss, art, pin_name));
+                    let pin = PinDef {
+                        nummer,
+                        name: pin_name,
+                        art,
+                        // Unbenutzte Anschlüsse eines ICs soll die Prüfung nicht melden
+                        darf_offen: matches!(k.text(0), Some("no_connect" | "free")),
+                        ..Default::default()
+                    };
+                    pins.push((anschluss, pin));
                 }
                 _ => {}
             }
@@ -294,7 +303,7 @@ fn symbol_umwandeln(
     let nm = |p: (f64, f64)| Punkt::neu(Laenge::mm_f(p.0), Laenge::mm_f(p.1));
     let versatz = pins
         .first()
-        .map(|(_, p, _, _)| {
+        .map(|(p, _)| {
             let q = nm(*p);
             q.auf_raster(raster) - q
         })
@@ -351,8 +360,8 @@ fn symbol_umwandeln(
     let mut gesehen = BTreeSet::new();
     let mut pin_defs = Vec::new();
     let mut neben_raster = 0;
-    for (nummer, pos, art, pin_name) in pins {
-        if !gesehen.insert(nummer.clone()) {
+    for (pos, pin) in pins {
+        if !gesehen.insert(pin.nummer.clone()) {
             continue;
         }
         let position = p(pos);
@@ -360,12 +369,10 @@ fn symbol_umwandeln(
             neben_raster += 1;
         }
         pin_defs.push(PinDef {
-            nummer,
-            name_zeigen: !namen_aus && !pin_name.is_empty(),
-            name: pin_name,
+            name_zeigen: !namen_aus && !pin.name.is_empty(),
             position,
-            art,
             nummer_aus: nummern_aus,
+            ..pin
         });
     }
     if neben_raster > 0 {

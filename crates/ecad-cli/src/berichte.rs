@@ -14,17 +14,6 @@ fn adresse(projekt: &Projekt, blatt_index: usize, teil: &Bauteil) -> String {
         .unwrap_or_else(|| format!("{}.?", blatt_index + 1))
 }
 
-fn art_name(art: SymbolArt) -> &'static str {
-    match art {
-        SymbolArt::Allgemein => "Allgemein",
-        SymbolArt::Spule => "Spule",
-        SymbolArt::Schliesser => "Schließer",
-        SymbolArt::Oeffner => "Öffner",
-        SymbolArt::Klemme => "Klemme",
-        SymbolArt::Unterbrechung => "Unterbrechung",
-    }
-}
-
 /// Übersicht: Projektname, Blätter, Anzahl Bauteile/Leitungen.
 pub fn info(projekt: &Projekt) -> (String, Value) {
     let mut text = format!("Projekt: {}\n", projekt.name);
@@ -151,9 +140,9 @@ pub fn kontakte(projekt: &Projekt) -> (String, Value) {
             }
             for k in &spiegel {
                 text.push_str(&format!(
-                    "  {:<7} {:<10} {}\n",
+                    "  {:<8} {:<10} {}\n",
                     k.pins,
-                    art_name(k.art),
+                    k.art.name(),
                     k.verweis
                 ));
             }
@@ -162,7 +151,7 @@ pub fn kontakte(projekt: &Projekt) -> (String, Value) {
                 "ort": ort,
                 "kontakte": spiegel.iter().map(|k| json!({
                     "pins": k.pins,
-                    "art": art_name(k.art),
+                    "art": k.art.name(),
                     "ort": k.verweis,
                 })).collect::<Vec<_>>(),
             }));

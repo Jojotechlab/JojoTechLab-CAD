@@ -17,7 +17,7 @@ use ecad_core::schnell::SchnellMap;
 use ecad_core::{Geraete, Id, Netzliste, Projekt, SymbolArt};
 
 pub use symbole::geraet_bei;
-use symbole::{ist_schalter, stellungen, verbraucher, zweite_wippe};
+use symbole::{ist_schalter, leitet_immer, stellungen, verbraucher, zweite_wippe};
 
 /// So lange braucht ein Zeitrelais, bis seine Kontakte schalten.
 pub const ZEIT_SEKUNDEN: f64 = 3.0;
@@ -107,7 +107,7 @@ pub struct Schaltung {
     quellen: Vec<Option<String>>,
     /// Knoten je Leitung
     leitungen: Vec<(Id, usize)>,
-    /// Immer verbunden: Klemmen, Überlastrelais
+    /// Immer verbunden: Klemmen, Überlastrelais, Umrichter
     fest: Vec<(usize, usize)>,
     kontakte: Vec<Kontakt>,
     lasten: Vec<Last>,
@@ -229,15 +229,28 @@ impl Schaltung {
                     .iter()
                     .map(|p| pins.get(&(t.kennzeichen.as_str(), *p)).copied())
                     .collect();
-                let paare = || -> Vec<(usize, usize)> {
-                    let p = k
-                        .chunks(2)
-                        .filter_map(|c| Some(((*c.first()?)?, (*c.get(1)?)?)));
-                    p.collect()
+                // Der erste Anschluss je Kontakt mit dem an `platz`
+                let verbunden = |je: usize, platz: usize| -> Vec<(usize, usize)> {
+                    let kontakte = k.chunks(je);
+                    kontakte
+                        .filter_map(|c| Some(((*c.first()?)?, (*c.get(platz)?)?)))
+                        .collect()
                 };
+                let paare = || verbunden(2, 1);
                 let geraet = nummer.get(&t.kennzeichen).copied();
                 match (art(t), t.symbol.as_str(), geraet) {
-                    (SymbolArt::Klemme, _, _) | (_, "ueberlastrelais", _) => fest.extend(paare()),
+                    (SymbolArt::Klemme, _, _) => fest.extend(paare()),
+                    (_, sym, _) if leitet_immer(sym) => fest.extend(paare()),
+                    (SymbolArt::Wechsler, _, Some(geraet)) => {
+                        // In Ruhe 11-12, betätigt 11-14
+                        s.kontakte.extend([1, 2].map(|platz| Kontakt {
+                            teil: t.id,
+                            geraet,
+                            oeffner: platz == 1,
+                            paare: verbunden(3, platz),
+                            zeigen: platz == 2,
+                        }));
+                    }
                     (a, sym, Some(geraet)) if a.ist_kontakt() || ist_schalter(sym) => {
                         s.kontakte.push(Kontakt {
                             teil: t.id,
@@ -480,5 +493,7 @@ fn motor<'a>(
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tests_geraete;
 #[cfg(test)]
 mod tests_haus;

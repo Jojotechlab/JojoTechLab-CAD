@@ -12,9 +12,13 @@ use ecad_core::aufbau::{RechteckMm, ueberlappen};
 use ecad_core::{Einbau, Hutschiene, Kanal, Laenge, Montageplatte, Projekt, Punkt, SymbolArt};
 
 /// Typische Maße (Breite, Höhe) in mm je Symbol. Nur diese Geräte kommen in den Schrank.
-pub const MASSE: [(&str, f64, f64); 13] = [
+pub const MASSE: [(&str, f64, f64); 18] = [
     ("ls_1polig", 18.0, 90.0),
+    ("ls_2polig", 36.0, 90.0),
     ("ls_3polig", 54.0, 90.0),
+    ("ls_4polig", 72.0, 90.0),
+    ("fi_2polig", 36.0, 90.0),
+    ("fi_4polig", 72.0, 90.0),
     ("sicherung", 18.0, 90.0),
     ("hauptschalter", 54.0, 90.0),
     ("motorschutz", 45.0, 100.0),
@@ -25,6 +29,8 @@ pub const MASSE: [(&str, f64, f64); 13] = [
     ("zeitrelais", 18.0, 90.0),
     ("netzteil", 54.0, 90.0),
     ("trafo", 85.0, 80.0),
+    // Kleines Gerät bis etwa 0,75 kW
+    ("frequenzumrichter", 75.0, 145.0),
     ("klemme", 5.2, 45.0),
 ];
 

@@ -201,3 +201,47 @@ fn potenzial_ueber_blaetter() {
     assert_eq!(alle["N"], vec![(1, a("-E1", "X2"))]);
     assert!(!alle.contains_key("PE"));
 }
+
+#[test]
+fn freie_seite_am_wechsler_ist_in_ordnung() {
+    let (mut p, blatt) = schalter_lampe();
+    let mut s = p.symbole["lampe"].clone();
+    (s.name, s.art) = ("wechsler".into(), SymbolArt::Wechsler);
+    let pin = |nummer: &str, x: i64, y: i64| crate::PinDef {
+        nummer: nummer.into(),
+        position: Punkt::mm(x, y),
+        ..Default::default()
+    };
+    s.pins = vec![pin("11", 0, 5), pin("12", -5, -5), pin("14", 0, -5)];
+    p.symbol_hinzufuegen(s).unwrap();
+    p.bauteil_setzen(blatt, "wechsler", "-K1", Lage::bei(Punkt::mm(80, 60)))
+        .unwrap();
+    let mut leitung = |x: i64, von: i64, bis: i64| {
+        p.leitung_ziehen(blatt, &[Punkt::mm(x, von), Punkt::mm(x, bis)])
+            .unwrap();
+        let n = netzliste(&p, blatt).unwrap();
+        let am_relais = |liste: &[Anschluss]| {
+            let teile = liste.iter().filter(|a| a.kennzeichen == "-K1");
+            teile.map(|a| a.pin.clone()).collect::<Vec<_>>()
+        };
+        (am_relais(&n.offene_pins), am_relais(&n.ungenutzt))
+    };
+    // Nur 11 angeschlossen: 12 und 14 fehlen noch
+    assert_eq!(
+        leitung(80, 65, 75),
+        (vec!["12".into(), "14".into()], vec![])
+    );
+    // 11 und 14 benutzt: 12 darf frei bleiben
+    assert_eq!(leitung(80, 55, 45), (vec![], vec!["12".to_string()]));
+    assert_eq!(leitung(75, 55, 45), (vec![], vec![]));
+}
+
+#[test]
+fn anschluss_der_offen_bleiben_darf() {
+    let (mut p, blatt) = schalter_lampe();
+    let lampe = p.symbole.get_mut("lampe").unwrap();
+    lampe.pins.iter_mut().for_each(|p| p.darf_offen = true);
+    let liste = netzliste(&p, blatt).unwrap();
+    assert_eq!(liste.offene_pins, vec![a("-S1", "13")]);
+    assert_eq!(liste.ungenutzt, vec![a("-E1", "X2")]);
+}

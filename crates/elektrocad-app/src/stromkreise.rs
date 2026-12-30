@@ -183,6 +183,6 @@ impl ElektroCadApp {
                     ui.end_row();
                 }
             });
-        ui.weak("Kontaktspiegel steht unter der Spule (S = Schließer, Ö = Öffner).");
+        ui.weak("Kontaktspiegel steht unter der Spule (S = Schließer, Ö = Öffner, W = Wechsler).");
     }
 }

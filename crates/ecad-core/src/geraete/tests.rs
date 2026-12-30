@@ -83,6 +83,32 @@ fn kontaktspiegel_zeigt_alle_kontakte() {
 }
 
 #[test]
+fn wechsler_steht_zu_dritt_im_kontaktspiegel() {
+    let (mut p, spule, _, b2) = schuetz();
+    let pins = [("11", 0, 5), ("12", -5, -5), ("14", 0, -5)];
+    p.symbol_hinzufuegen(symbol("co", SymbolArt::Wechsler, &pins))
+        .unwrap();
+    // 14 hat schon der Schließer, 21 und 22 der Öffner: weiter ab 31
+    let mut setzen = |name: &str, x| {
+        let lage = Lage::bei(Punkt::mm(x, 120));
+        let id = p.bauteil_setzen(b2, "co", name, lage).unwrap();
+        let nummern = p.kennzeichen_aendern_mit_nummern(id, "-K1").unwrap();
+        (id, nummern.unwrap())
+    };
+    let (erster, nummern) = setzen("-K98", 100);
+    assert_eq!(nummern, "31/32/34");
+    assert_eq!(setzen("-K99", 130).1, "41/42/44");
+    let k = kontaktspiegel(&p, spule);
+    let wechsler: Vec<(&str, &str)> = k
+        .iter()
+        .filter(|e| e.art == SymbolArt::Wechsler)
+        .map(|e| (e.art.kurz(), e.pins.as_str()))
+        .collect();
+    assert_eq!(wechsler, [("W", "31/32/34"), ("W", "41/42/44")]);
+    assert_eq!(querverweis(&p, erster), "1.C2");
+}
+
+#[test]
 fn leistenname_nur_an_der_ersten_klemme() {
     let (mut p, _, _, b2) = schuetz();
     for (k, x, y) in [("-X1:1", 20, 9), ("-X1:2", 30, 9), ("-X1:3", 40, 8)] {

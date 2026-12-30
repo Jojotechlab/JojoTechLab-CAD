@@ -4,10 +4,10 @@
 //! Raster 2,5 mm. Zweipole haben ihre Anschlüsse bei (0, -5) und (0, +5) mm.
 //!
 //! ```text
-//!  Schließer   Öffner     Spule     Lampe    Klemme
-//!     |          |__        |         |        |
-//!      \        /        ┌──┴──┐     (X)       o
-//!     |         |        └──┬──┘      |        |
+//!  Schließer   Öffner    Wechsler    Spule     Lampe    Klemme
+//!     |          |__      |  |         |         |        |
+//!      \        /         └\        ┌──┴──┐     (X)       o
+//!     |         |            |      └──┬──┘      |        |
 //! ```
 
 use ecad_core::{Form, PinDef, Punkt, SymbolArt, SymbolDef};
@@ -76,6 +76,21 @@ pub fn grundsymbole() -> Vec<SymbolDef> {
             SymbolArt::Oeffner,
             zweipol("21", "22"),
             oeffner_bei(0.0),
+        ),
+        // Umschalt-Kontakt eines Relais: 11 ist der gemeinsame Anschluss, in Ruhe
+        // verbunden mit 12 (Öffner), betätigt mit 14 (Schließer)
+        symbol(
+            "wechsler",
+            "K",
+            SymbolArt::Wechsler,
+            // Reihenfolge wichtig: gemeinsamer Anschluss, Öffner, Schließer
+            vec![pin("11", 0, 5), pin("12", -5, -5), pin("14", 0, -5)],
+            {
+                let mut g = schliesser_bei(0.0);
+                // Anschlag des Öffners: endet an der Zunge
+                g.push(Form::linie_mm(&[(-5.0, -5.0), (-5.0, -1.5), (-2.22, -1.5)]));
+                g
+            },
         ),
         symbol("taster", "S", SymbolArt::Schliesser, zweipol("13", "14"), {
             // Schließer mit Betätiger (Druckknopf) links
@@ -186,8 +201,29 @@ pub fn grundsymbole() -> Vec<SymbolDef> {
                 Form::linie_mm(&[(3.0, -1.0), (4.75, -1.75)]),
             ],
         ),
+        // Steuertrafo im Schaltschrank, Klingeltrafo im Haus
+        symbol(
+            "trafo",
+            "T",
+            SymbolArt::Allgemein,
+            vec![
+                pin("1", -5, -10),
+                pin("2", 5, -10),
+                pin("3", -5, 10),
+                pin("4", 5, 10),
+            ],
+            vec![
+                Form::kreis_mm((0.0, -2.5), 3.5),
+                Form::kreis_mm((0.0, 2.5), 3.5),
+                Form::linie_mm(&[(-5.0, -10.0), (-5.0, -7.5), (-2.0, -5.3)]),
+                Form::linie_mm(&[(5.0, -10.0), (5.0, -7.5), (2.0, -5.3)]),
+                Form::linie_mm(&[(-5.0, 10.0), (-5.0, 7.5), (-2.0, 5.3)]),
+                Form::linie_mm(&[(5.0, 10.0), (5.0, 7.5), (2.0, 5.3)]),
+            ],
+        ),
     ];
     alle.extend(crate::leitungsschutz::ls_schalter());
+    alle.extend(crate::leitungsschutz::fi_schalter());
     alle
 }
 
@@ -196,13 +232,13 @@ mod tests {
     use super::*;
 
     #[test]
-    fn zwoelf_symbole_mit_eindeutigen_namen() {
+    fn namen_sind_eindeutig() {
         let s = grundsymbole();
-        assert_eq!(s.len(), 12);
+        assert_eq!(s.len(), 18);
         let mut namen: Vec<&str> = s.iter().map(|x| x.name.as_str()).collect();
         namen.sort();
         namen.dedup();
-        assert_eq!(namen.len(), 12);
+        assert_eq!(namen.len(), 18);
     }
 
     #[test]
@@ -233,7 +269,7 @@ mod tests {
     #[test]
     fn kontakte_haben_pinpaare() {
         for s in grundsymbole().iter().filter(|s| s.art.ist_kontakt()) {
-            assert_eq!(s.pins.len() % 2, 0, "{}", s.name);
+            assert_eq!(s.pins.len() % s.art.pins_je_kontakt(), 0, "{}", s.name);
         }
     }
 }

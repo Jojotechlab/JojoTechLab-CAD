@@ -324,17 +324,6 @@ impl SymbolEditor {
     }
 }
 
-fn art_name(a: SymbolArt) -> &'static str {
-    match a {
-        SymbolArt::Allgemein => "Allgemein",
-        SymbolArt::Spule => "Spule",
-        SymbolArt::Schliesser => "Schließer",
-        SymbolArt::Oeffner => "Öffner",
-        SymbolArt::Klemme => "Klemme",
-        SymbolArt::Unterbrechung => "Unterbrechung",
-    }
-}
-
 /// Alle Tastenkürzel des Symbol-Editors (für die Hilfe-Liste).
 const KUERZEL: [(&str, &str); 22] = [
     ("A", "Auswahl"),

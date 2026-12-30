@@ -202,7 +202,8 @@ impl Bau {
         [erste, Laenge((erste.0 + letzte.0) / 2), letzte]
     }
 
-    /// LS-Schalter des Stromkreises, wenn es noch keinen Schutz dafür gibt.
+    /// LS-Schalter des Stromkreises, wenn es noch keinen Schutz dafür gibt. Ein FI
+    /// zählt nicht: Er schützt nicht vor Überlast und Kurzschluss.
     fn schutz(&mut self, b: &Block, blatt: Id, lage: Lage) -> Result<(), Fehler> {
         let p = &mut self.projekt;
         let mut name = schutz_name(p, &b.kreis);
@@ -211,6 +212,7 @@ impl Bau {
             let s = p.symbole.get(&t.symbol);
             let vom_kreis = t.stromkreis.as_deref() == Some(b.kreis.as_str());
             s.is_some_and(|s| s.kennbuchstabe == "F")
+                && !t.symbol.starts_with("fi_")
                 && (vom_kreis || (gleich(&t) && t.symbol.starts_with("ls_")))
         };
         let teile = || p.blaetter.iter().flat_map(|b| &b.bauteile);
@@ -347,6 +349,25 @@ mod tests {
             .map(|(k, _)| k)
             .collect();
         assert_eq!(f, ["-F1"]);
+    }
+
+    #[test]
+    fn fi_ersetzt_den_ls_schalter_nicht() {
+        let mut p = Projekt::neu("Haus");
+        crate::symbole_hinzufuegen(&mut p);
+        verknuepfung::symbol_holen(&mut p, "fi_2polig");
+        let b = p.blatt_anlegen("Grundriss");
+        p.stromkreis_anlegen(Stromkreis::neu("F1", "Bad")).unwrap();
+        // FI und Steckdose gehören zum Stromkreis: Der LS-Schalter fehlt noch
+        for (symbol, name, x) in [("fi_2polig", "-F1", 150), ("steckdose", "-X1", 50)] {
+            let lage = Lage::bei(Punkt::mm(x, 50));
+            let id = p.bauteil_setzen(b, symbol, name, lage).unwrap();
+            p.stromkreis_zuordnen(id, Some("F1")).unwrap();
+        }
+        let neu = fehlende_einsetzen(&mut p).unwrap();
+        let da = teile(&p, neu[0]);
+        assert_eq!(da[0], ("-F2".to_string(), "ls_1polig".to_string()));
+        assert_eq!(da[1].1, "steckdose_3polig");
     }
 
     #[test]

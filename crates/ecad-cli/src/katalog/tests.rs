@@ -17,6 +17,7 @@ const CSV: &str = "Artikelnummer;Bezeichnung;Hersteller;ETIM-Klasse;Polzahl;Symb
     S-24;Leistungsgerät 24 V DC;Muster AG;EC000066;;\n\
     LS-1;Automat B16;Muster AG;EC000042;1;\n\
     LS-2;Automat B16;Muster AG;EC000042;2;\n\
+    FI-3;Schalter 40 A;Muster AG;EC000003;3;\n\
     Z-1;Hilfsschalter für Schütz;Muster AG;;;\n\
     L-1;Lampe;Muster AG;;;lampe\n\
     L-2;Lampe;Muster AG;;;gibtsnicht\n\
@@ -30,7 +31,7 @@ fn import_schlaegt_symbole_vor() {
     let db = Datenbank::im_speicher().unwrap();
     db.beispiel_fuellen().unwrap();
     let b = importieren(&db, &datei, &Optionen::default(), &mut |_, _| true).unwrap();
-    assert_eq!((b.zahlen.neu, b.mit_symbol, b.ohne_nummer), (6, 3, 1));
+    assert_eq!((b.zahlen.neu, b.mit_symbol, b.ohne_nummer), (7, 4, 1));
     assert!(b.text().contains("gibtsnicht"), "{}", b.text());
     let teil = |n: &str| db.suchen(n).unwrap().remove(0);
     assert_eq!(
@@ -41,8 +42,10 @@ fn import_schlaegt_symbole_vor() {
         ("spule", "K")
     );
     assert_eq!(teil("LS1").symbol, "ls_1polig");
-    assert_eq!(teil("LS2").symbol, "");
-    assert_eq!(teil("LS2").kennbuchstabe, "F");
+    assert_eq!(teil("LS2").symbol, "ls_2polig");
+    // Für einen dreipoligen FI gibt es kein Symbol, der Buchstabe ist klar
+    assert_eq!(teil("FI3").symbol, "");
+    assert_eq!(teil("FI3").kennbuchstabe, "F");
     assert_eq!(teil("L1").symbol, "lampe");
     // Das vorgeschlagene Symbol liegt wirklich in der Datenbank
     assert!(db.symbol("ls_1polig").unwrap().is_some());

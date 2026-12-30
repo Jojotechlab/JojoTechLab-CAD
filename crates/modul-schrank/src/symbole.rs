@@ -14,6 +14,8 @@
 
 use ecad_core::{Form, PinDef, Punkt, SymbolArt, SymbolDef};
 
+mod geraete;
+
 fn pin(nummer: &str, x: i64, y: i64) -> PinDef {
     PinDef {
         nummer: nummer.into(),
@@ -241,25 +243,6 @@ pub fn schranksymbole() -> Vec<SymbolDef> {
                 Form::text_mm((4.0, 2.5), "=", 2.5),
             ],
         ),
-        symbol(
-            "trafo",
-            "T",
-            SymbolArt::Allgemein,
-            vec![
-                pin("1", -5, -10),
-                pin("2", 5, -10),
-                pin("3", -5, 10),
-                pin("4", 5, 10),
-            ],
-            vec![
-                Form::kreis_mm((0.0, -2.5), 3.5),
-                Form::kreis_mm((0.0, 2.5), 3.5),
-                Form::linie_mm(&[(-5.0, -10.0), (-5.0, -7.5), (-2.0, -5.3)]),
-                Form::linie_mm(&[(5.0, -10.0), (5.0, -7.5), (2.0, -5.3)]),
-                Form::linie_mm(&[(-5.0, 10.0), (-5.0, 7.5), (-2.0, 5.3)]),
-                Form::linie_mm(&[(5.0, 10.0), (5.0, 7.5), (2.0, 5.3)]),
-            ],
-        ),
         // ── Hauptstrom ──────────────────────────────────────────────
         symbol("motorschutz", "Q", SymbolArt::Allgemein, dreipol(), {
             // Motorschutzschalter: Leistungsschalter + thermischer und magnetischer Auslöser
@@ -315,6 +298,7 @@ pub fn schranksymbole() -> Vec<SymbolDef> {
         ),
     ];
     v.push(motor_6());
+    v.extend(geraete::symbole());
     v.extend(crate::sps::symbole());
     v
 }
@@ -355,16 +339,21 @@ fn motor_6() -> SymbolDef {
 
 /// Symbol-Leisten im Reiter Schaltschrank: (Symbolname, Anzeige).
 /// Enthält auch Grundsymbole aus ecad-lib (Schließer, Spule, Motor …).
-pub const STEUERUNG: [(&str, &str); 16] = [
+pub const STEUERUNG: [(&str, &str); 21] = [
     ("schliesser", "Schließer"),
     ("oeffner", "Öffner"),
+    ("wechsler", "Wechsler"),
     ("taster", "Taster (Ein)"),
     ("taster_oeffner", "Taster (Aus)"),
+    ("wahlschalter", "Wahlschalter"),
+    ("schluesselschalter", "Schlüsselschalter"),
     ("not_halt", "Not-Halt"),
     ("endschalter", "Endschalter"),
+    ("naeherungsschalter", "Näherungsschalter (3 Leitungen, PNP)"),
     ("spule", "Schützspule"),
     ("zeitrelais", "Zeitrelais"),
     ("ueberlast_oeffner", "Überlast-Kontakt 95/96"),
+    ("magnetventil", "Magnetventil"),
     ("meldeleuchte", "Meldeleuchte"),
     ("hupe", "Hupe"),
     ("netzteil", "Netzteil 24 V"),
@@ -375,14 +364,19 @@ pub const STEUERUNG: [(&str, &str); 16] = [
 ];
 
 /// Leiste "Hauptstrom".
-pub const HAUPTSTROM: [(&str, &str); 12] = [
+pub const HAUPTSTROM: [(&str, &str); 17] = [
     ("hauptschalter", "Hauptschalter"),
+    ("fi_2polig", "FI (RCD) 2-polig"),
+    ("fi_4polig", "FI (RCD) 4-polig"),
     ("ls_1polig", "LS 1-polig"),
+    ("ls_2polig", "LS 2-polig"),
     ("ls_3polig", "LS 3-polig"),
+    ("ls_4polig", "LS 4-polig"),
     ("sicherung", "Sicherung"),
     ("motorschutz", "Motorschutzschalter"),
     ("hauptkontakte", "Schütz Hauptkontakte"),
     ("ueberlastrelais", "Überlastrelais"),
+    ("frequenzumrichter", "Frequenzumrichter"),
     ("motor", "Motor 3~"),
     ("motor_6", "Motor 3~, 6 Klemmen (Stern-Dreieck)"),
     ("trafo", "Steuertrafo"),
@@ -469,7 +463,7 @@ mod tests {
     #[test]
     fn kontakte_haben_pinpaare() {
         for s in schranksymbole().iter().filter(|s| s.art.ist_kontakt()) {
-            assert_eq!(s.pins.len() % 2, 0, "{}", s.name);
+            assert_eq!(s.pins.len() % s.art.pins_je_kontakt(), 0, "{}", s.name);
         }
     }
 }

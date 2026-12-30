@@ -30,6 +30,9 @@ enum Geraet {
     Meldeleuchte,
     NotHalt,
     Motor,
+    Umrichter,
+    Naeherung,
+    Magnetventil,
 }
 
 /// ETIM-Klassen (geprüft am 2026-12-22 mit viewer.etim-international.com).
@@ -48,7 +51,7 @@ const KLASSEN: [(&str, Geraet); 11] = [
 ];
 
 /// Erstes Wort der Bezeichnung (klein geschrieben, ohne Striche).
-const WOERTER: [(&str, Geraet); 30] = [
+const WOERTER: [(&str, Geraet); 33] = [
     ("schütz", Geraet::Schuetz),
     ("leistungsschütz", Geraet::Schuetz),
     ("hilfsschütz", Geraet::Schuetz),
@@ -79,6 +82,9 @@ const WOERTER: [(&str, Geraet); 30] = [
     ("drehstrommotor", Geraet::Motor),
     ("drehstromasynchronmotor", Geraet::Motor),
     ("asynchronmotor", Geraet::Motor),
+    ("frequenzumrichter", Geraet::Umrichter),
+    ("näherungsschalter", Geraet::Naeherung),
+    ("magnetventil", Geraet::Magnetventil),
 ];
 
 /// Vorschlag aus ETIM-Klasse, Bezeichnung und (falls bekannt) Polzahl.
@@ -105,13 +111,19 @@ pub fn vorschlag(klasse: &str, bezeichnung: &str, polzahl: Option<&str>) -> Vors
     let (symbol, kennbuchstabe) = match geraet {
         Geraet::Schuetz => ("spule", "K"),
         Geraet::Zeitrelais => ("zeitrelais", "K"),
-        // Für 2 und 4 Pole gibt es noch kein Symbol
+        // Ohne Polzahl kein Vorschlag
         Geraet::Leitungsschutz => match pole {
             Some(1) => ("ls_1polig", "F"),
+            Some(2) => ("ls_2polig", "F"),
             Some(3) => ("ls_3polig", "F"),
+            Some(4) => ("ls_4polig", "F"),
             _ => ("", "F"),
         },
-        Geraet::Fehlerstrom => ("", "F"),
+        Geraet::Fehlerstrom => match pole {
+            Some(2) => ("fi_2polig", "F"),
+            Some(4) => ("fi_4polig", "F"),
+            _ => ("", "F"),
+        },
         Geraet::Motorschutz => ("motorschutz", "Q"),
         Geraet::Ueberlast => ("ueberlastrelais", "F"),
         Geraet::Lasttrenner if pole == Some(3) => ("hauptschalter", "Q"),
@@ -127,6 +139,9 @@ pub fn vorschlag(klasse: &str, bezeichnung: &str, polzahl: Option<&str>) -> Vors
         Geraet::Meldeleuchte => ("meldeleuchte", "P"),
         Geraet::NotHalt => ("not_halt", "S"),
         Geraet::Motor => ("motor", "M"),
+        Geraet::Umrichter => ("frequenzumrichter", "T"),
+        Geraet::Naeherung => ("naeherungsschalter", "B"),
+        Geraet::Magnetventil => ("magnetventil", "M"),
     };
     Vorschlag {
         symbol,
@@ -176,8 +191,12 @@ mod tests {
         assert_eq!(symbol("EC999999", "Schütz 3-polig"), "");
         assert_eq!(vorschlag("EC000042", "S201", Some("1")).symbol, "ls_1polig");
         assert_eq!(vorschlag("EC000042", "S203", Some("3")).symbol, "ls_3polig");
-        assert_eq!(vorschlag("EC000042", "S202", Some("2")).symbol, "");
-        assert_eq!(vorschlag("EC000042", "S202", Some("2")).kennbuchstabe, "F");
+        assert_eq!(vorschlag("EC000042", "S202", Some("2")).symbol, "ls_2polig");
+        assert_eq!(vorschlag("EC000042", "S204", Some("4")).symbol, "ls_4polig");
+        assert_eq!(vorschlag("EC000003", "F204", Some("4")).symbol, "fi_4polig");
+        // Einen dreipoligen FI kennen wir nicht: kein Symbol, aber der Buchstabe
+        assert_eq!(vorschlag("EC000003", "F203", Some("3")).symbol, "");
+        assert_eq!(vorschlag("EC000003", "F203", Some("3")).kennbuchstabe, "F");
     }
 
     #[test]
@@ -194,7 +213,9 @@ mod tests {
             "",
             "Polzahl fehlt"
         );
-        assert_eq!(symbol("", "Leitungsschutzschalter B16 1P+N"), "", "2-polig");
+        assert_eq!(symbol("", "Leitungsschutzschalter B16 1P+N"), "ls_2polig");
+        assert_eq!(symbol("", "FI-Schutzschalter 40 A, 3P+N"), "fi_4polig");
+        assert_eq!(symbol("", "FI/LS-Schalter B16 1P+N"), "", "Kombi-Gerät");
         assert_eq!(symbol("", "Drucktaster grün, 1 Schließer"), "taster");
         assert_eq!(symbol("", "Drucktaster 1 Schließer 1 Öffner"), "");
         assert_eq!(symbol("", ""), "");
@@ -222,7 +243,7 @@ mod tests {
             .map(|k| (k.0, ""))
             .chain(WOERTER.iter().map(|w| ("", w.0)));
         for (klasse, wort) in alle {
-            for pole in ["1", "2", "3"] {
+            for pole in ["1", "2", "3", "4"] {
                 for zusatz in ["", " schließer", " öffner"] {
                     let v = vorschlag(klasse, &format!("{wort}{zusatz}"), Some(pole));
                     assert_ne!(v.kennbuchstabe, "", "{klasse}{wort}");

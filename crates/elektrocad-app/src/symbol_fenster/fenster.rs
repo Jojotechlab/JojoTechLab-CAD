@@ -82,22 +82,11 @@ impl crate::ElektroCadApp {
                     ui.label("Art");
                     let s = &mut e.symbol;
                     egui::ComboBox::from_id_salt("sym_art")
-                        .selected_text(if s.einpolig {
-                            GRUNDRISS
-                        } else {
-                            art_name(s.art)
-                        })
+                        .selected_text(if s.einpolig { GRUNDRISS } else { s.art.name() })
                         .show_ui(ui, |ui| {
-                            for a in [
-                                SymbolArt::Allgemein,
-                                SymbolArt::Spule,
-                                SymbolArt::Schliesser,
-                                SymbolArt::Oeffner,
-                                SymbolArt::Klemme,
-                                SymbolArt::Unterbrechung,
-                            ] {
+                            for a in SymbolArt::ALLE {
                                 let aktiv = !s.einpolig && s.art == a;
-                                if ui.selectable_label(aktiv, art_name(a)).clicked() {
+                                if ui.selectable_label(aktiv, a.name()).clicked() {
                                     (s.art, s.einpolig) = (a, false);
                                 }
                             }
@@ -181,13 +170,16 @@ impl crate::ElektroCadApp {
                         let vorher = e.symbol.clone();
                         let mut umgestellt = false;
                         let mut getippt = None;
-                        egui::Grid::new("sym_pins").num_columns(7).show(ui, |ui| {
+                        egui::Grid::new("sym_pins").num_columns(8).show(ui, |ui| {
                             ui.weak("Nr").on_hover_text("Anschlussnummer, z. B. 13, A1");
                             ui.weak("#").on_hover_text("Nummer auf dem Blatt zeigen");
                             ui.weak("Name");
                             ui.weak("N").on_hover_text("Name auf dem Blatt zeigen");
                             ui.weak("Art")
                                 .on_hover_text("Elektrische Art (für spätere Prüfungen)");
+                            ui.weak("frei").on_hover_text(
+                                "Darf ohne Leitung bleiben: Die Prüfung meldet ihn nicht",
+                            );
                             ui.weak("Ort (mm)");
                             ui.label("");
                             ui.end_row();
@@ -220,6 +212,7 @@ impl crate::ElektroCadApp {
                                                 .changed();
                                         }
                                     });
+                                umgestellt |= ui.checkbox(&mut p.darf_offen, "").changed();
                                 ui.weak(
                                     format!(
                                         "{} | {}",

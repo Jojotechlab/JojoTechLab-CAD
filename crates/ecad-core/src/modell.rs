@@ -32,6 +32,7 @@ mod formblatt;
 mod haus;
 mod potenziale;
 mod pruefen;
+mod symbolart;
 mod texte;
 mod umbenennen;
 mod verschieben;
@@ -40,6 +41,7 @@ pub use ansichten::{Umbenannt, geraet_von};
 pub use bauteile::WERT;
 pub use drehen::{Getauscht, getauscht_text};
 pub use fehler::Fehler;
+pub use symbolart::SymbolArt;
 pub use verschieben::Verschiebung;
 
 /// Leitungsende nach `neu` ziehen, rechtwinklig und ohne überflüssige Knicke.
@@ -78,6 +80,10 @@ pub struct PinDef {
     /// Name auf dem Blatt neben dem Pin anzeigen.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub name_zeigen: bool,
+    /// Darf ohne Leitung bleiben, z. B. am Rauchmelder mit Batterie. Die Prüfung
+    /// meldet ihn dann nicht als offen.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub darf_offen: bool,
 }
 
 /// Elektrische Art eines Anschlusses.
@@ -120,36 +126,6 @@ impl PinArt {
     }
 }
 
-/// Wofür ein Symbol steht. Wichtig für Kontaktspiegel und Klemmenplan.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum SymbolArt {
-    #[default]
-    Allgemein,
-    /// Spule eines Schützes/Relais (A1/A2)
-    Spule,
-    /// Schließer-Kontakt(e). Pins paarweise: 13/14, 1/2 3/4 5/6 …
-    Schliesser,
-    /// Öffner-Kontakt(e). Pins paarweise: 21/22 …
-    Oeffner,
-    /// Reihenklemme. Kennzeichen "Leiste:Nummer", z. B. "-X2:1"
-    Klemme,
-    /// Unterbrechungspunkt: die Leitung geht an anderer Stelle weiter.
-    /// Gleicher Name (Kennzeichen) = gleiche Verbindung, auch über Blätter.
-    /// Mehrere Teile mit gleichem Namen sind erlaubt.
-    Unterbrechung,
-}
-
-impl SymbolArt {
-    pub fn ist_kontakt(self) -> bool {
-        matches!(self, SymbolArt::Schliesser | SymbolArt::Oeffner)
-    }
-
-    fn ist_allgemein(&self) -> bool {
-        *self == SymbolArt::Allgemein
-    }
-}
-
 /// Beschreibung eines Symbols (einmal pro Projekt).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SymbolDef {
@@ -158,7 +134,7 @@ pub struct SymbolDef {
     /// Kennbuchstabe nach IEC 81346-2 als Vorschlag, z. B. "S" oder "Q".
     pub kennbuchstabe: String,
     /// Art (Spule, Kontakt, Klemme …). Fehlt in alten Dateien = Allgemein.
-    #[serde(default, skip_serializing_if = "SymbolArt::ist_allgemein")]
+    #[serde(flatten, with = "symbolart::im_plan")]
     pub art: SymbolArt,
     pub pins: Vec<PinDef>,
     /// Zeichnung des Symbols. Leer = Kasten (Ersatzdarstellung).

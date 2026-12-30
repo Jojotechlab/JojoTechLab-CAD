@@ -48,6 +48,13 @@ struct Sammel<'a> {
     unterbrechungen: Vec<&'a str>,
 }
 
+impl Sammel<'_> {
+    /// Ein Anschluss ganz ohne Verbindung
+    fn nur_ein_pin(&self) -> bool {
+        self.anschluesse.len() == 1 && self.leitungen.is_empty() && self.schienen.is_empty()
+    }
+}
+
 fn texte(namen: Vec<&str>) -> Vec<String> {
     namen.into_iter().map(str::to_string).collect()
 }
@@ -90,6 +97,9 @@ pub(super) fn berechnen(projekt: &Projekt, blatt: &Blatt) -> Netzliste {
     let mut unterbrechungen: Vec<(usize, &str)> = Vec::new();
     // Pins im Grundriss (einpolig), falls es welche gibt
     let mut einpolige: Vec<usize> = Vec::new();
+    // Pins, die offen bleiben dürfen. Wechsler: erster Pin (gemeinsam) je Kontakt
+    let mut darf_offen: Vec<usize> = Vec::new();
+    let mut wechsler: Vec<usize> = Vec::new();
     for teil in &blatt.bauteile {
         if let Some(symbol) = projekt.symbole.get(&teil.symbol) {
             if symbol.art == SymbolArt::Unterbrechung {
@@ -98,7 +108,13 @@ pub(super) fn berechnen(projekt: &Projekt, blatt: &Blatt) -> Netzliste {
             if symbol.einpolig {
                 einpolige.extend(pins.len()..pins.len() + symbol.pins.len());
             }
+            if symbol.art == SymbolArt::Wechsler {
+                wechsler.extend((0..symbol.pins.len() / 3).map(|i| pins.len() + 3 * i));
+            }
             for pin in &symbol.pins {
+                if pin.darf_offen {
+                    darf_offen.push(pins.len());
+                }
                 let anschluss = (teil.kennzeichen.as_str(), teil.pin_nummer(pin));
                 pins.push((anschluss, teil.lage.anwenden(pin.position)));
             }
@@ -218,14 +234,27 @@ pub(super) fn berechnen(projekt: &Projekt, blatt: &Blatt) -> Netzliste {
         }
     }
 
-    let mut offen: Vec<Pin> = Vec::new();
+    // Beim Wechsler reicht eine Seite: 11-14 benutzt, 12 frei
+    let mut allein = |pin: usize| sammlung[platz[gruppen.wurzel(l + pin)]].nur_ein_pin();
+    for k in wechsler {
+        match [allein(k), allein(k + 1), allein(k + 2)] {
+            [false, true, false] => darf_offen.push(k + 1),
+            [false, false, true] => darf_offen.push(k + 2),
+            _ => {}
+        }
+    }
+    let darf_offen: SchnellSet<Pin> = darf_offen.into_iter().map(|k| pins[k].0).collect();
+
+    let (mut offen, mut ungenutzt): (Vec<Pin>, Vec<Pin>) = Default::default();
     let mut netze: Vec<Sammel> = Vec::new();
     for mut n in sammlung {
         if n.anschluesse.is_empty() && n.leitungen.is_empty() {
             continue; // Schiene ohne Anschluss: kein Netz
         }
-        if n.anschluesse.len() == 1 && n.leitungen.is_empty() && n.schienen.is_empty() {
-            offen.extend(n.anschluesse);
+        if n.nur_ein_pin() {
+            let erlaubt = darf_offen.contains(&n.anschluesse[0]);
+            let liste = if erlaubt { &mut ungenutzt } else { &mut offen };
+            liste.extend(n.anschluesse);
             continue;
         }
         n.anschluesse.sort_unstable();
@@ -247,6 +276,7 @@ pub(super) fn berechnen(projekt: &Projekt, blatt: &Blatt) -> Netzliste {
         },
     );
     offen.sort_unstable();
+    ungenutzt.sort_unstable();
     // Name: Potenzial (z. B. "L1"), sonst N1, N2, …
     // (N1, N2 … überspringen, wenn ein Potenzial oder Punkt schon so heißt)
     let vergeben: SchnellSet<&str> = netze
@@ -280,5 +310,6 @@ pub(super) fn berechnen(projekt: &Projekt, blatt: &Blatt) -> Netzliste {
     Netzliste {
         netze,
         offene_pins: offen.into_iter().map(anschluss).collect(),
+        ungenutzt: ungenutzt.into_iter().map(anschluss).collect(),
     }
 }

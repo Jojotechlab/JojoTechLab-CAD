@@ -20,9 +20,11 @@ use ecad_core::{Fehler, Form, Id, PinDef, Projekt, Punkt, SymbolArt, SymbolDef};
 use crate::bastel::pin_f;
 use crate::symbole::{bogen, pin, symbol};
 
+mod melder;
+
 /// Werkzeug-Leiste "Stromlaufplan" im Reiter Haus: (Symbolname, Anzeigename).
-/// LS-Schalter, Taster und Klemme kommen aus der Grundbibliothek.
-pub const STROMLAUFPLAN: [(&str, &str); 12] = [
+/// Schutzgeräte, Taster, Trafo und Klemme kommen aus der Grundbibliothek.
+pub const STROMLAUFPLAN: [(&str, &str); 20] = [
     ("steckdose_3polig", "Steckdose (L, N, PE)"),
     ("leuchte_3polig", "Leuchte (L, N, PE)"),
     ("ausschalter_kontakt", "Ausschalter"),
@@ -30,15 +32,24 @@ pub const STROMLAUFPLAN: [(&str, &str); 12] = [
     ("wechselschalter_kontakt", "Wechselschalter"),
     ("kreuzschalter_kontakt", "Kreuzschalter"),
     ("taster", "Taster"),
+    ("bewegungsmelder_kontakt", "Bewegungsmelder (L, N, 1)"),
+    ("klingel_2polig", "Klingel"),
+    ("trafo", "Klingeltrafo"),
     ("herd_5polig", "Herd (L1–L3, N, PE)"),
     ("durchlauferhitzer_4polig", "Durchlauferhitzer (L1–L3, PE)"),
+    ("stecker_3polig", "Stecker (L, N, PE)"),
+    ("fi_2polig", "FI (RCD) 2-polig"),
+    ("fi_4polig", "FI (RCD) 4-polig"),
     ("ls_1polig", "LS-Schalter 1-polig"),
+    ("ls_2polig", "LS-Schalter 2-polig"),
     ("ls_3polig", "LS-Schalter 3-polig"),
+    ("ls_4polig", "LS-Schalter 4-polig"),
     ("klemme", "Klemme (Abzweigdose)"),
 ];
 
 /// Welches Symbol im Stromlaufplan zu einem Symbol im Grundriss gehört.
-/// Eine Abzweigdose sind dort einzelne Klemmen. `None` = keines (Verteiler).
+/// Eine Abzweigdose sind dort einzelne Klemmen. `None` = keines: der Verteiler und
+/// der Rauchmelder (Batterie).
 pub fn mehrpolig(grundriss: &str) -> Option<&'static str> {
     Some(match grundriss {
         "steckdose" | "steckdose_2fach" => "steckdose_3polig",
@@ -50,6 +61,8 @@ pub fn mehrpolig(grundriss: &str) -> Option<&'static str> {
         "taster_haus" => "taster",
         "herd" => "herd_5polig",
         "durchlauferhitzer" => "durchlauferhitzer_4polig",
+        "bewegungsmelder" => "bewegungsmelder_kontakt",
+        "klingel" => "klingel_2polig",
         "abzweigdose" => "klemme",
         _ => return None,
     })
@@ -67,6 +80,8 @@ pub fn einpolig(stromlaufplan: &str) -> Option<&'static str> {
         "taster" => "taster_haus",
         "herd_5polig" => "herd",
         "durchlauferhitzer_4polig" => "durchlauferhitzer",
+        "bewegungsmelder_kontakt" => "bewegungsmelder",
+        "klingel_2polig" => "klingel",
         "klemme" => "abzweigdose",
         _ => return None,
     })
@@ -143,7 +158,7 @@ pub fn stromlaufplan_symbole() -> Vec<SymbolDef> {
         },
     );
     ausschalter.art = SymbolArt::Schliesser;
-    vec![
+    let mut alle = vec![
         symbol(
             "steckdose_3polig",
             "X",
@@ -267,7 +282,9 @@ pub fn stromlaufplan_symbole() -> Vec<SymbolDef> {
                 g
             },
         ),
-    ]
+    ];
+    alle.extend(melder::symbole());
+    alle
 }
 
 /// Anschluss unten links oder rechts, 2,5 mm neben der Mitte.
@@ -421,7 +438,7 @@ mod tests {
         alle.extend(ecad_lib::grundsymbole());
         for (name, _) in PALETTE {
             let Some(partner) = mehrpolig(name) else {
-                assert_eq!(name, "verteiler");
+                assert!(["verteiler", "rauchmelder"].contains(&name), "{name}");
                 continue;
             };
             assert!(anzahl(&alle, partner) >= 2, "{name}: {partner}");
@@ -437,9 +454,11 @@ mod tests {
 
     #[test]
     fn nur_haus_sind_genau_die_eigenen_symbole() {
+        // Der Stecker hat im Grundriss kein Gegenstück
         let mut eigene: Vec<String> = stromlaufplan_symbole()
             .into_iter()
             .map(|s| s.name)
+            .filter(|n| n != "stecker_3polig")
             .collect();
         eigene.sort();
         let mut liste: Vec<&str> = STROMLAUFPLAN.iter().map(|(n, _)| *n).collect();

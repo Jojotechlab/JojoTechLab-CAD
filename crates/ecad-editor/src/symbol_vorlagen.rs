@@ -3,14 +3,18 @@
 use std::collections::BTreeMap;
 
 use ecad_core::geometrie::auf_strecke;
-use ecad_core::{Form, Punkt, Quelle, SymbolArt, SymbolDef, Teilplan};
+use ecad_core::{Form, Punkt, Quelle, SymbolDef, Teilplan};
 
 use crate::symbol_editor::{SYMBOL_RASTER, leer, pin_setzen};
 
+/// So heißt ein Symbol aus einer Vorlage, bis man es umbenennt.
+const NEUER_NAME: &str = "mein_symbol";
+
 /// Vorlagen: (Name, was es ist).
-pub const VORLAGEN: [(&str, &str); 5] = [
+pub const VORLAGEN: [(&str, &str); 6] = [
     ("schliesser", "Kontakt, Schließer"),
     ("oeffner", "Kontakt, Öffner"),
+    ("wechsler", "Kontakt, Wechsler"),
     ("spule", "Spule"),
     ("kasten_2", "Kasten, 2 Anschlüsse"),
     ("kasten_8", "Kasten, 8 Anschlüsse"),
@@ -18,39 +22,16 @@ pub const VORLAGEN: [(&str, &str); 5] = [
 
 /// Symbol aus einer Vorlage. Danach frei änderbar.
 pub fn vorlage(name: &str) -> Option<SymbolDef> {
+    // Kontakte und Spule sind die eingebauten Symbole: So sehen sie immer gleich aus
+    if ["schliesser", "oeffner", "wechsler", "spule"].contains(&name) {
+        let mut eingebaute = ecad_lib::grundsymbole().into_iter();
+        let mut s = eingebaute.find(|s| s.name == name)?;
+        s.name = NEUER_NAME.into();
+        return Some(s);
+    }
     let linie = |p: &[(f64, f64)]| Form::linie_mm(p);
-    let (bmk, art, grafik, pins): (_, _, Vec<Form>, Vec<(f64, f64, &str)>) = match name {
-        "schliesser" => (
-            "S",
-            SymbolArt::Schliesser,
-            vec![
-                linie(&[(0.0, -5.0), (0.0, -2.5)]),
-                linie(&[(-2.0, -2.0), (0.0, 2.5), (0.0, 5.0)]),
-            ],
-            vec![(0.0, -5.0, "13"), (0.0, 5.0, "14")],
-        ),
-        "oeffner" => (
-            "S",
-            SymbolArt::Oeffner,
-            vec![
-                linie(&[(0.0, -5.0), (0.0, -2.0), (2.0, -2.0)]),
-                linie(&[(1.5, -2.8), (0.0, 2.5), (0.0, 5.0)]),
-            ],
-            vec![(0.0, -5.0, "21"), (0.0, 5.0, "22")],
-        ),
-        "spule" => (
-            "K",
-            SymbolArt::Spule,
-            vec![
-                Form::rechteck_mm((-3.5, -2.0), (3.5, 2.0)),
-                linie(&[(0.0, -5.0), (0.0, -2.0)]),
-                linie(&[(0.0, 2.0), (0.0, 5.0)]),
-            ],
-            vec![(0.0, -5.0, "A1"), (0.0, 5.0, "A2")],
-        ),
+    let (grafik, pins): (Vec<Form>, Vec<(f64, f64, &str)>) = match name {
         "kasten_2" => (
-            "A",
-            SymbolArt::Allgemein,
             vec![
                 Form::rechteck_mm((-5.0, -5.0), (5.0, 5.0)),
                 linie(&[(0.0, -7.5), (0.0, -5.0)]),
@@ -71,12 +52,11 @@ pub fn vorlage(name: &str) -> Option<SymbolDef> {
                 p.push((x, -10.0, oben));
                 p.push((x, 10.0, unten));
             }
-            ("A", SymbolArt::Allgemein, g, p)
+            (g, p)
         }
         _ => return None,
     };
-    let mut s = leer("mein_symbol", bmk);
-    s.art = art;
+    let mut s = leer(NEUER_NAME, "A");
     s.grafik = grafik;
     for (x, y, nr) in pins {
         pin_setzen(&mut s, Punkt::mm_f(x, y), SYMBOL_RASTER);
@@ -211,6 +191,14 @@ mod tests {
             assert!(pruefen(&s).is_empty(), "{n}: {:?}", pruefen(&s));
         }
         assert!(vorlage("gibt es nicht").is_none());
+        // Die Kontakte sehen aus wie im Plan
+        for name in ["schliesser", "oeffner", "wechsler", "spule"] {
+            let mut plan = ecad_lib::grundsymbole().into_iter();
+            let plan = plan.find(|s| s.name == name).unwrap();
+            let neu = vorlage(name).unwrap();
+            assert_eq!((neu.grafik, neu.pins), (plan.grafik, plan.pins), "{name}");
+            assert_eq!(neu.name, "mein_symbol");
+        }
     }
 
     #[test]

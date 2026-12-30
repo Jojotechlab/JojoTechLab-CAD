@@ -87,6 +87,9 @@ pub struct Netzliste {
     pub netze: Vec<Netz>,
     /// Pins ohne jede Verbindung (Hinweis für die spätere ERC-Prüfung).
     pub offene_pins: Vec<Anschluss>,
+    /// Auch ohne Verbindung, aber in Ordnung: die freie Seite eines Wechslers
+    /// (11-14 benutzt, 12 frei) und Pins mit `PinDef::darf_offen`.
+    pub ungenutzt: Vec<Anschluss>,
 }
 
 impl Netzliste {

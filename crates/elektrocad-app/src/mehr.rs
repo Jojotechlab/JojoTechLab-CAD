@@ -91,7 +91,15 @@ fn helligkeit(c: Color32) -> i32 {
 /// Leistungs-Symbole gehören immer zum Hauptstrom (Motor, Hauptkontakte …).
 pub(crate) fn leistung(symbol: &str) -> bool {
     // Klemmen, Unterbrechungen und Trafos gibt es auch im Steuerstrom
-    let beides = ["klemme", "unterbrechung", "trafo", "sicherung", "ls_1polig"];
+    let beides = [
+        "klemme",
+        "unterbrechung",
+        "trafo",
+        "sicherung",
+        "ls_1polig",
+        "ls_2polig",
+        "fi_2polig",
+    ];
     let mut liste = modul_schrank::HAUPTSTROM.iter();
     !beides.contains(&symbol) && liste.any(|(n, _)| *n == symbol)
 }

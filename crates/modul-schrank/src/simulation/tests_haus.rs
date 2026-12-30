@@ -3,14 +3,21 @@
 use super::*;
 use ecad_core::{Drehung, Lage, Punkt, SchienenSatz, alle_netzlisten};
 
-/// Blatt mit L1, N, PE. `kopf` = Teil steht auf dem Kopf.
-fn plan(teile: &[(&str, &str, (i64, i64), bool)], leitungen: &[(&str, &str)]) -> Projekt {
+/// (Symbol, Kennzeichen, Ort in mm, steht auf dem Kopf)
+type Teil<'a> = (&'a str, &'a str, (i64, i64), bool);
+
+/// Blatt mit L1, N, PE.
+pub(super) fn plan(teile: &[Teil], leitungen: &[(&str, &str)]) -> Projekt {
+    plan_mit(SchienenSatz::Wechselstrom, teile, leitungen)
+}
+
+/// Leitungen von "-S1:13" zu "-E1:X1" oder zu einer Schiene ("L1").
+pub(super) fn plan_mit(satz: SchienenSatz, teile: &[Teil], leitungen: &[(&str, &str)]) -> Projekt {
     let mut p = Projekt::neu("T");
     crate::symbole_hinzufuegen(&mut p);
     modul_haus::symbole_hinzufuegen(&mut p);
     let b = p.blatt_anlegen("Stromlaufplan");
-    p.schienen_satz_standard(b, SchienenSatz::Wechselstrom)
-        .unwrap();
+    p.schienen_satz_standard(b, satz).unwrap();
     for (symbol, name, (x, y), kopf) in teile {
         let mut lage = Lage::bei(Punkt::mm(*x, *y));
         if *kopf {
@@ -21,11 +28,9 @@ fn plan(teile: &[(&str, &str, (i64, i64), bool)], leitungen: &[(&str, &str)]) ->
     for (von, nach) in leitungen {
         let ort = |ziel: &str, p: &Projekt| -> Option<Punkt> {
             let (name, pin) = ziel.split_once(':')?;
-            let t = p.blaetter[0]
-                .bauteile
-                .iter()
-                .find(|t| t.kennzeichen == name)?;
-            p.pin_position(t, pin)
+            // Ein Relais hat mehrere Teile: das mit diesem Anschluss
+            let mut teile = p.blaetter[0].bauteile.iter();
+            teile.find_map(|t| p.pin_position(t, pin).filter(|_| t.kennzeichen == name))
         };
         let a = ort(von, &p).unwrap();
         // Ohne Doppelpunkt: senkrecht zur Schiene
@@ -38,7 +43,7 @@ fn plan(teile: &[(&str, &str, (i64, i64), bool)], leitungen: &[(&str, &str)]) ->
     p
 }
 
-fn leuchtet(p: &Projekt, betaetigt: &[&str]) -> Vec<String> {
+pub(super) fn leuchtet(p: &Projekt, betaetigt: &[&str]) -> Vec<String> {
     let s = Schaltung::neu(p, &alle_netzlisten(p));
     for name in betaetigt {
         assert_eq!(s.bedienung(name), Some(Bedienung::Rastend), "{name}");

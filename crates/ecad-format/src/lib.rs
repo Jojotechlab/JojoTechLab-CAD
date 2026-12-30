@@ -302,6 +302,39 @@ mod tests {
     }
 
     #[test]
+    fn wechsler_bleibt_fuer_alte_programme_lesbar() {
+        // So kennt 1.0.0-beta.1 die Arten. Eine neue Art ließe den Plan scheitern.
+        #[derive(serde::Deserialize)]
+        #[serde(rename_all = "snake_case")]
+        enum AlteArt {
+            Allgemein,
+            Spule,
+            Schliesser,
+            Oeffner,
+            Klemme,
+            Unterbrechung,
+        }
+        let mut p = beispiel();
+        let mut s = p.symbole["schliesser"].clone();
+        (s.name, s.art) = ("wechsler".into(), ecad_core::SymbolArt::Wechsler);
+        p.symbol_hinzufuegen(s).unwrap();
+        let text = als_text(&p);
+        assert!(text.contains("\"version\": 1,"));
+        assert_eq!(aus_text(&text).unwrap(), p);
+        assert_eq!(als_text(&aus_text(&text).unwrap()), text);
+        let wert: serde_json::Value = serde_json::from_str(&text).unwrap();
+        let symbole = &wert["projekt"]["symbole"];
+        assert_eq!(symbole["wechsler"]["wechsler"], true);
+        assert_eq!(symbole["schliesser"]["wechsler"], serde_json::Value::Null);
+        for (name, s) in symbole.as_object().unwrap() {
+            let art = s.get("art").cloned().unwrap_or("allgemein".into());
+            assert!(serde_json::from_value::<AlteArt>(art).is_ok(), "{name}");
+        }
+        // Reihenfolge der Zeilen wie bisher (sonst zeigt Git alles als geändert)
+        assert!(text.contains("\"art\": \"schliesser\",\n        \"pins\""));
+    }
+
+    #[test]
     fn schienen_werden_gespeichert() {
         let mut p = beispiel();
         let blatt = p.blaetter[0].id;

@@ -101,7 +101,7 @@ fn hebel(richtung: f64, haken: usize) -> Vec<Form> {
 }
 
 /// Werkzeug-Leiste im Reiter Haus: (Symbolname, Anzeigename).
-pub const PALETTE: [(&str, &str); 12] = [
+pub const PALETTE: [(&str, &str); 15] = [
     ("steckdose", "Steckdose"),
     ("steckdose_2fach", "Steckdose 2-fach"),
     ("ausschalter", "Ausschalter"),
@@ -109,11 +109,14 @@ pub const PALETTE: [(&str, &str); 12] = [
     ("wechselschalter", "Wechselschalter"),
     ("kreuzschalter", "Kreuzschalter"),
     ("taster_haus", "Taster"),
+    ("bewegungsmelder", "Bewegungsmelder"),
     ("leuchte", "Leuchte"),
     ("abzweigdose", "Abzweigdose"),
     ("verteiler", "Verteiler"),
     ("herd", "Herd"),
     ("durchlauferhitzer", "Durchlauferhitzer"),
+    ("klingel", "Klingel"),
+    ("rauchmelder", "Rauchmelder"),
 ];
 
 /// Alle Installations-Symbole des Moduls Haus, alle einpolig (Grundriss).
@@ -175,6 +178,19 @@ fn zeichnen() -> Vec<SymbolDef> {
                 zuleitung(-1.25),
                 Form::kreis_mm((0.0, 0.0), 1.25),
                 Form::kreis_mm((0.0, 0.0), 0.35),
+            ],
+        ),
+        // Bewegungsmelder: Kasten mit "PIR", darunter der Bereich, den er sieht
+        symbol(
+            "bewegungsmelder",
+            "B",
+            oben(),
+            vec![
+                zuleitung(-2.5),
+                Form::rechteck_mm((-3.0, -2.5), (3.0, 1.0)),
+                Form::text_mm((0.0, -0.75), "PIR", 2.5),
+                bogen((0.0, 1.0), 1.5, 25.0, 155.0),
+                bogen((0.0, 1.0), 2.75, 25.0, 155.0),
             ],
         ),
         // Leuchte: Kreuz, Zuleitung bis zur Mitte
@@ -242,6 +258,32 @@ fn zeichnen() -> Vec<SymbolDef> {
                 Form::text_mm((0.0, 0.0), "DLE", 2.0),
             ],
         ),
+        // Klingel oder Gong: Glocke mit Klöppel
+        symbol(
+            "klingel",
+            "P",
+            oben(),
+            vec![
+                zuleitung(-1.5),
+                bogen((0.0, 1.0), 2.5, 180.0, 360.0),
+                Form::linie_mm(&[(-2.5, 1.0), (2.5, 1.0)]),
+                Form::scheibe_mm((0.0, 1.8), 0.6),
+            ],
+        ),
+        // Rauchmelder: meist mit Batterie, darum darf der Anschluss offen bleiben
+        symbol(
+            "rauchmelder",
+            "B",
+            vec![PinDef {
+                darf_offen: true,
+                ..pin("1", 0, -5)
+            }],
+            vec![
+                zuleitung(-3.0),
+                Form::kreis_mm((0.0, 0.0), 3.0),
+                Form::text_mm((0.0, 0.0), "RM", 2.5),
+            ],
+        ),
     ]
 }
 
@@ -252,11 +294,11 @@ mod tests {
     #[test]
     fn namen_eindeutig_und_pins_im_raster() {
         let s = installationssymbole();
-        assert_eq!(s.len(), 12);
+        assert_eq!(s.len(), 15);
         let mut namen: Vec<&str> = s.iter().map(|x| x.name.as_str()).collect();
         namen.sort();
         namen.dedup();
-        assert_eq!(namen.len(), 12);
+        assert_eq!(namen.len(), 15);
         let raster = ecad_core::Laenge::mm_f(2.5).0;
         for sym in &s {
             assert!(!sym.pins.is_empty(), "{}", sym.name);
@@ -270,8 +312,13 @@ mod tests {
     #[test]
     fn alte_plaene_werden_als_einpolig_erkannt() {
         // Der Kern führt eine eigene Namensliste: Sie muss zu dieser hier passen
+        let spaeter = ["bewegungsmelder", "klingel", "rauchmelder"];
         for s in installationssymbole() {
             assert!(s.einpolig, "{}", s.name);
+            // Diese kamen später dazu, in alten Plänen heißen höchstens eigene Symbole so
+            if spaeter.contains(&s.name.as_str()) {
+                continue;
+            }
             let mut alt = ecad_core::SymbolDef {
                 einpolig: false,
                 ..s

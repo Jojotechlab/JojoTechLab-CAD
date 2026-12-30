@@ -9,6 +9,8 @@ pub enum Teilart {
     Leuchte,
     Schalter,
     Geraet,
+    /// Klingel (Klingeltrafo) und Rauchmelder (Batterie): brauchen keinen Stromkreis
+    Melder,
     /// Abzweigdose, Verteiler: zählen nicht als Verbraucher
     Verteilung,
 }
@@ -22,7 +24,10 @@ pub fn teilart(symbol: &str) -> Option<Teilart> {
         "ausschalter" | "serienschalter" | "wechselschalter" | "kreuzschalter" | "taster_haus" => {
             Teilart::Schalter
         }
+        // Schaltet das Licht, nur ohne Hand
+        "bewegungsmelder" => Teilart::Schalter,
         "herd" | "durchlauferhitzer" => Teilart::Geraet,
+        "klingel" | "rauchmelder" => Teilart::Melder,
         "abzweigdose" | "verteiler" => Teilart::Verteilung,
         _ => return None,
     })
@@ -66,7 +71,7 @@ pub fn verteilerplan(projekt: &Projekt) -> (Vec<KreisZeile>, Vec<String>) {
             .as_ref()
             .and_then(|k| zeilen.iter_mut().find(|z| &z.kreis.name == k));
         let Some(z) = zeile else {
-            if art != Teilart::Verteilung {
+            if !matches!(art, Teilart::Verteilung | Teilart::Melder) {
                 ohne.push(teil.kennzeichen.clone());
             }
             continue;
@@ -78,7 +83,7 @@ pub fn verteilerplan(projekt: &Projekt) -> (Vec<KreisZeile>, Vec<String>) {
             Teilart::Geraet => z
                 .geraete
                 .push(format!("{} ({})", teil.kennzeichen, teil.symbol)),
-            Teilart::Verteilung => {}
+            Teilart::Melder | Teilart::Verteilung => {}
         }
         z.bauteile.push(teil.kennzeichen.clone());
     }

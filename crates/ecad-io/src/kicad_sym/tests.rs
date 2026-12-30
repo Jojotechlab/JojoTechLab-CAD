@@ -70,6 +70,7 @@ const TEST_GEFUELLT: &str = r#"(kicad_symbol_lib (version 20251024)
     )
     (symbol "Test_Diode_1_1"
       (pin input line (at -3.81 0 0) (length 1.27) (name "A") (number "1"))
+      (pin no_connect line (at 3.81 0 180) (length 1.27) (name "NC") (number "2"))
     )
   )
 )"#;
@@ -83,7 +84,8 @@ fn bogen_und_fuellung_werden_uebernommen() {
         (pin.art, pin.name.as_str(), pin.name_zeigen),
         (PinArt::Eingang, "A", true)
     );
-    assert!(!pin.nummer_aus);
+    assert!(!pin.nummer_aus && !pin.darf_offen);
+    assert!(i.symbole[0].pins[1].darf_offen, "NC bleibt frei");
     let g = &i.symbole[0].grafik;
     let zaehle = |f: fn(&Form) -> bool| g.iter().filter(|x| f(x)).count();
     assert_eq!(
