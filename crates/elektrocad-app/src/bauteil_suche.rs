@@ -85,7 +85,7 @@ impl ElektroCadApp {
                 for e in &t.liste {
                     if !e.symbol.is_empty()
                         && !self.db_symbole.contains_key(&e.symbol)
-                        && let Ok(Some(sym)) = db.symbol(&e.symbol)
+                        && let Some(sym) = symbol_zu(db, &e.symbol)
                     {
                         self.db_symbole.insert(e.symbol.clone(), sym);
                     }
@@ -391,6 +391,13 @@ impl ElektroCadApp {
     }
 }
 
+/// Symbol zu einem Teil aus der Datenbank. Eingebaute kommen vom Programm: In der
+/// Datenbank kann noch eine alte Zeichnung stehen.
+pub(crate) fn symbol_zu(db: &ecad_lib::Datenbank, name: &str) -> Option<ecad_core::SymbolDef> {
+    let eingebaut = vorschau::eingebaut(name).cloned();
+    eingebaut.or_else(|| db.symbol(name).ok().flatten())
+}
+
 /// Bestell-Angaben für den Plan. Footprint und Pin-Pad-Zuordnung für die Platine.
 pub(crate) fn artikel(e: &Eintrag) -> ecad_core::Artikel {
     ecad_core::Artikel {
@@ -430,6 +437,24 @@ mod tests {
         let neu = &app.projekt.blatt(app.blatt).unwrap().bauteile[0];
         assert_eq!(neu.artikel.as_ref().unwrap().artikelnummer, "BSP-LA-E27");
         assert!(app.verlauf.kann_zurueck());
+    }
+
+    #[test]
+    fn eingebautes_symbol_kommt_vom_programm() {
+        let mut app = app();
+        let lampe = vorschau::eingebaut("lampe");
+        // In der Datenbank steht noch eine alte Zeichnung
+        let mut alt = lampe.unwrap().clone();
+        alt.grafik.clear();
+        app.db.as_ref().unwrap().symbol_speichern(&alt).unwrap();
+        app.suche.text = "bsp-la-e27".into();
+        app.db_suchen();
+        assert_eq!(app.db_symbole.get("lampe"), lampe, "Bild in der Liste");
+        // Plan ohne dieses Symbol: Er bekommt die aktuelle Zeichnung
+        app.projekt = ecad_core::Projekt::neu("Leer");
+        let teil = app.suche.treffer[0].clone();
+        app.db_teil_waehlen(&teil);
+        assert_eq!(app.projekt.symbole.get("lampe"), lampe);
     }
 
     #[test]

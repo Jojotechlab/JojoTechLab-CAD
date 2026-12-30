@@ -91,7 +91,7 @@ impl fmt::Display for Fehler {
             Fehler::SchieneUnbekannt(id) => write!(f, "Schiene {id} gibt es nicht"),
             Fehler::BauteilUnbekannt(id) => write!(f, "Bauteil {id} gibt es nicht"),
             Fehler::GeraetUnbekannt(k) => write!(f, "Bauteil {k} gibt es nicht"),
-            Fehler::OhneWert(k) => write!(f, "{k}: Klemmen haben keinen Wert"),
+            Fehler::OhneWert(k) => write!(f, "{k}: Klemmen und Unterbrechungen haben keinen Wert"),
             Fehler::LeitungUnbekannt(id) => write!(f, "Leitung {id} gibt es nicht"),
             Fehler::LeitungImWeg(k) => write!(
                 f,

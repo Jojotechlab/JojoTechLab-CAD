@@ -14,8 +14,9 @@ use ecad_core::{Form, PinDef, Punkt, SymbolArt, SymbolDef};
 use crate::grundsymbole::{pin, schliesser_bei, symbol};
 
 /// Kleines Kreuz am festen Kontakt: Leistungsschalter-Funktion.
+/// Klein genug, damit die Nummern 1, 3, 5 daneben lesbar bleiben.
 fn kreuz_bei(x: f64) -> Vec<Form> {
-    let d = 0.9;
+    let d = 0.6;
     vec![
         Form::linie_mm(&[(x - d, -2.5 - d), (x + d, -2.5 + d)]),
         Form::linie_mm(&[(x - d, -2.5 + d), (x + d, -2.5 - d)]),

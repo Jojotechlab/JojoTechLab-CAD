@@ -74,18 +74,14 @@ impl ElektroCadApp {
             return;
         };
         if !self.projekt.symbole.contains_key(&e.symbol) {
-            match db.symbol(&e.symbol) {
-                Ok(Some(sym)) => {
-                    let vorher = self.projekt.clone();
-                    if self.projekt.symbol_hinzufuegen(sym).is_ok() {
-                        self.verlauf.merken(&vorher);
-                        self.geaendert = true;
-                    }
-                }
-                _ => {
-                    self.db_meldung = Some(format!("Symbol \"{}\" fehlt", e.symbol));
-                    return;
-                }
+            let Some(sym) = bauteil_suche::symbol_zu(db, &e.symbol) else {
+                self.db_meldung = Some(format!("Symbol \"{}\" fehlt", e.symbol));
+                return;
+            };
+            let vorher = self.projekt.clone();
+            if self.projekt.symbol_hinzufuegen(sym).is_ok() {
+                self.verlauf.merken(&vorher);
+                self.geaendert = true;
             }
         }
         self.symbol_wahl = e.symbol.clone();
