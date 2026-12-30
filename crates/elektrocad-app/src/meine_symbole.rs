@@ -5,6 +5,57 @@
 
 use super::*;
 
+/// Eingebaut erst seit 1.0.0-beta.2: Ein eigenes Symbol kann schon so heißen.
+const NEU_IN_BETA_2: [&str; 28] = [
+    "ausschalter_kontakt",
+    "bewegungsmelder",
+    "bewegungsmelder_kontakt",
+    "durchlauferhitzer_4polig",
+    "fi_2polig",
+    "fi_4polig",
+    "frequenzumrichter",
+    "herd_5polig",
+    "kleinsteuerung",
+    "klingel",
+    "klingel_2polig",
+    "kreuzschalter_kontakt",
+    "leuchte_3polig",
+    "ls_2polig",
+    "ls_4polig",
+    "magnetventil",
+    "motor_6",
+    "naeherungsschalter",
+    "rauchmelder",
+    "schluesselschalter",
+    "serienschalter_kontakt",
+    "sps_aus8",
+    "sps_ein8",
+    "steckdose_3polig",
+    "stecker_3polig",
+    "wahlschalter",
+    "wechselschalter_kontakt",
+    "wechsler",
+];
+
+/// Eigene Symbole umbenennen, wenn es ihren Namen jetzt eingebaut gibt. Sonst wären
+/// sie aus "Meine Symbole" verschwunden. Gibt eine Meldung zurück, wenn etwas war.
+pub(crate) fn namen_frei_machen(db: &ecad_lib::Datenbank) -> Option<String> {
+    let neue: Vec<_> = NEU_IN_BETA_2
+        .iter()
+        .filter_map(|n| vorschau::eingebaut(n))
+        .collect();
+    let umbenannt = match db.eigene_umbenennen("symbole-beta2", &neue) {
+        Ok(liste) => liste,
+        Err(e) => return Some(e.to_string()),
+    };
+    let paare: Vec<String> = umbenannt
+        .iter()
+        .map(|(alt, neu)| format!("\"{alt}\" heißt jetzt \"{neu}\""))
+        .collect();
+    let text = "Diese Namen gibt es jetzt auch eingebaut. Dein eigenes Symbol";
+    (!paare.is_empty()).then(|| format!("{text} {}", paare.join(", ")))
+}
+
 /// Eigene Symbole aus der Datenbank (Zwischenspeicher).
 #[derive(Default)]
 pub(crate) struct MeineSymbole {
@@ -158,6 +209,24 @@ mod tests {
         s.kennbuchstabe = "Z".into();
         assert!(app.meine_symbole_speichern(&s).contains("anderen Namen"));
         assert_eq!(app.db.as_ref().unwrap().symbol("lampe").unwrap(), vorher);
+    }
+
+    #[test]
+    fn eigenes_behaelt_seinen_platz_neben_dem_neuen() {
+        let mut app = app();
+        // Aus einer älteren Version: eigene Klingel, damals war der Name noch frei
+        let mut klingel = eigenes("klingel");
+        klingel.kennbuchstabe = "Z".into();
+        let db = app.db.as_ref().unwrap();
+        db.symbol_speichern(&klingel).unwrap();
+        let meldung = namen_frei_machen(db).unwrap();
+        assert!(meldung.contains("klingel_eigen"), "{meldung}");
+        assert_eq!(namen_frei_machen(db), None, "nur einmal");
+        app.meine_symbole_laden();
+        assert_eq!(app.meine.liste["klingel_eigen"].kennbuchstabe, "Z");
+        for n in NEU_IN_BETA_2 {
+            assert!(vorschau::eingebaut(n).is_some(), "{n}");
+        }
     }
 
     #[test]

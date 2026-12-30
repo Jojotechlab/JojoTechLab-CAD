@@ -315,6 +315,7 @@ impl super::ElektroCadApp {
         self.gruppe_leeren();
         self.mehr.einfuegen = None;
         self.mehr.simulation.beenden();
+        self.alte_symbole_zaehlen();
         self.werkzeug = "Auswahl";
         self.ziehen = None;
         self.leitung_punkte.clear();

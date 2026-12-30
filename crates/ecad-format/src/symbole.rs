@@ -120,7 +120,7 @@ impl Uebernahme {
 }
 
 /// Symbole ins Projekt übernehmen. `ersetzen = true`: gleichnamige Symbole werden überschrieben,
-/// sonst bleiben sie wie sie sind.
+/// Leitungen gehen mit. Sonst bleiben sie, wie sie sind.
 pub fn uebernehmen(projekt: &mut Projekt, symbole: Vec<SymbolDef>, ersetzen: bool) -> Uebernahme {
     let mut u = Uebernahme::default();
     for s in symbole {
@@ -130,7 +130,7 @@ pub fn uebernehmen(projekt: &mut Projekt, symbole: Vec<SymbolDef>, ersetzen: boo
                 Ok(()) => u.neu.push(name),
                 Err(e) => u.abgelehnt.push(e.to_string()),
             },
-            Some(alt) if ersetzen && *alt != s => match projekt.symbol_ersetzen(s) {
+            Some(alt) if ersetzen && *alt != s => match projekt.symbol_erneuern(s) {
                 Ok(_) => u.ersetzt.push(name),
                 Err(e) => u.abgelehnt.push(e.to_string()),
             },

@@ -49,6 +49,10 @@ CSV (für Excel/LibreOffice, Trennzeichen ;)
   ecad blatt-verschieben <plan.json> <blatt> <nummer>
                                             Blatt an eine andere Stelle, z. B. 5 2
   ecad blatt-loeschen <plan.json> <blatt>   Blatt mit allem löschen
+  ecad symbole-erneuern <plan.json> [symbol …]
+                                            alte Symbole im Plan durch die aktuellen
+                                            ersetzen, Leitungen gehen mit (ohne Namen:
+                                            alle mit den gleichen Anschlüssen)
   ecad kicad      <plan.json> <datei>       KiCad-Symbole (.kicad_sym) übernehmen
   ecad formatieren <plan.json>              Datei sauber neu schreiben
   ecad nummerieren <plan.json>              Geräte neu durchzählen (-K1, -K2 …)

@@ -267,11 +267,11 @@ impl Schaltung {
                         knoten: k,
                     }),
                     (_, "motor" | "motor_6", Some(geraet)) => {
-                        let mut knoten = k[..3].to_vec();
-                        if t.symbol == "motor_6" {
-                            // Reihenfolge im Symbol: W2 U2 V2
-                            knoten.extend([k[4], k[5], k[3]]);
-                        }
+                        // Reihenfolge im Symbol: U1 V1 W1, dann W2 U2 V2
+                        let alle = [0, 1, 2, 4, 5, 3];
+                        let anzahl = if t.symbol == "motor" { 3 } else { 6 };
+                        let knoten = alle[..anzahl].iter();
+                        let knoten = knoten.map(|i| k.get(*i).copied().flatten()).collect();
                         s.lasten.push(Last {
                             teil: t.id,
                             geraet,
@@ -423,7 +423,7 @@ impl Schaltung {
             bild.leitungen.insert(*id, art);
         }
         for l in &self.lasten {
-            let (a, b) = (pot(l.knoten[0]), pot(l.knoten.get(1).copied().flatten()));
+            let [a, b] = [0, 1].map(|i| pot(l.knoten.get(i).copied().flatten()));
             let text = match l.art {
                 LastArt::Motor => motor(&l.knoten, &gruppe, &pot),
                 LastArt::Einfach(text) => an(a, b).then(|| text.to_string()),

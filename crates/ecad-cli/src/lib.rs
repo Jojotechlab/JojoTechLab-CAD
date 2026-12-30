@@ -17,6 +17,7 @@ pub mod pdf;
 pub mod pruefen;
 pub mod querverweise;
 pub mod schrank;
+pub mod symbole;
 
 use std::path::{Path, PathBuf};
 
@@ -351,6 +352,9 @@ fn ausfuehren_innen(w: &[&str], json: bool, probe: bool) -> Result<Ausgabe, Stri
         "blatt-loeschen" => {
             anzahl(3)?;
             blaetter::loeschen(&pfad(1)?, w[2], probe).map(Ausgabe::ok)
+        }
+        "symbole-erneuern" => {
+            symbole::erneuern(&pfad(1)?, w.get(2..).unwrap_or_default(), probe).map(Ausgabe::ok)
         }
         "kicad" => {
             anzahl(3)?;

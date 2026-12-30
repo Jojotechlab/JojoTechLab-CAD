@@ -245,3 +245,16 @@ fn anschluss_der_offen_bleiben_darf() {
     assert_eq!(liste.offene_pins, vec![a("-S1", "13")]);
     assert_eq!(liste.ungenutzt, vec![a("-E1", "X2")]);
 }
+
+#[test]
+fn unterbrechung_ohne_anschluss_verbindet_nichts() {
+    let (mut p, blatt) = schalter_lampe();
+    let vorher = netzliste(&p, blatt).unwrap();
+    let mut s = p.symbole["lampe"].clone();
+    (s.name, s.art) = ("pfeil".into(), SymbolArt::Unterbrechung);
+    s.pins.clear();
+    p.symbol_hinzufuegen(s).unwrap();
+    let ort = Lage::bei(Punkt::mm(150, 60));
+    p.bauteil_setzen(blatt, "pfeil", "L1", ort).unwrap();
+    assert_eq!(netzliste(&p, blatt).unwrap().netze, vorher.netze);
+}

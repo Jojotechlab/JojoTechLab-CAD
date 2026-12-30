@@ -7,6 +7,8 @@
 //!   und Pin-Pad-Zuordnung
 //! - `kataloge`:   importierte Hersteller-Kataloge (siehe `katalog.rs`)
 //!
+//! Dazu `merker`: einmalige Arbeiten, die schon erledigt sind (siehe `eigene.rs`).
+//!
 //! Gesucht wird in der Spalte `suchtext` (siehe `suche.rs`).
 
 use std::collections::BTreeMap;
@@ -15,6 +17,7 @@ use std::path::Path;
 use ecad_core::{Merkmal, SymbolDef};
 use rusqlite::{Connection, OptionalExtension, params};
 
+mod eigene;
 mod fehler;
 mod footprints;
 mod katalog;

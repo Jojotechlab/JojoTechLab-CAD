@@ -102,7 +102,7 @@ pub(super) fn berechnen(projekt: &Projekt, blatt: &Blatt) -> Netzliste {
     let mut wechsler: Vec<usize> = Vec::new();
     for teil in &blatt.bauteile {
         if let Some(symbol) = projekt.symbole.get(&teil.symbol) {
-            if symbol.art == SymbolArt::Unterbrechung {
+            if symbol.art == SymbolArt::Unterbrechung && !symbol.pins.is_empty() {
                 unterbrechungen.push((pins.len(), teil.kennzeichen.as_str()));
             }
             if symbol.einpolig {

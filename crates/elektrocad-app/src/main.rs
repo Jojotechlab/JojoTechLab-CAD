@@ -24,6 +24,7 @@ mod drehen;
 mod eigenschaften;
 mod eingabe;
 mod einstellungen;
+mod erneuern_fenster;
 mod footprint_bild;
 mod footprint_fenster;
 mod formblatt_dialog;

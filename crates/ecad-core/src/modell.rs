@@ -27,6 +27,7 @@ mod bauteile;
 mod blaetter;
 mod blattformat;
 mod drehen;
+mod erneuern;
 mod fehler;
 mod formblatt;
 mod haus;
@@ -40,6 +41,7 @@ mod verschieben;
 pub use ansichten::{Umbenannt, geraet_von};
 pub use bauteile::WERT;
 pub use drehen::{Getauscht, getauscht_text};
+pub use erneuern::SymbolUnterschied;
 pub use fehler::Fehler;
 pub use symbolart::SymbolArt;
 pub use verschieben::Verschiebung;
@@ -371,11 +373,11 @@ impl Projekt {
         Ok(())
     }
 
-    /// Vorhandenes Symbol ersetzen (z. B. nach dem Symbol-Editor).
-    /// Gibt zurück, wie viele gesetzte Bauteile es benutzen.
+    /// Vorhandenes Symbol ersetzen, Leitungen bleiben liegen (sonst siehe
+    /// [`Self::symbol_erneuern`]). Gibt zurück, wie viele Bauteile es benutzen.
     /// Würde der Plan dadurch widersprüchlich (z. B. zwei Teile von -K1 mit Pin 13),
     /// bleibt das alte Symbol. Sonst ließe sich die gespeicherte Datei nicht mehr laden.
-    pub fn symbol_ersetzen(&mut self, mut symbol: SymbolDef) -> Result<usize, Fehler> {
+    fn symbol_ersetzen(&mut self, mut symbol: SymbolDef) -> Result<usize, Fehler> {
         symbol.einpolig_nachtragen();
         if !self.symbole.contains_key(&symbol.name) {
             return Err(Fehler::SymbolUnbekannt(symbol.name));
@@ -402,7 +404,7 @@ impl Projekt {
             }
             return Err(Fehler::SymbolPasstNicht {
                 symbol: name,
-                grund: neu.join(", "),
+                grund: format!("Anschlüsse wären doppelt bei {}", neu.join(", ")),
             });
         }
         Ok(anzahl)

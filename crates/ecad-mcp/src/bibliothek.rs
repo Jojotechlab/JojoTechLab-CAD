@@ -1,23 +1,9 @@
 //! Symbol-Bibliothek für den MCP-Server: Symbole aus dem Plan und alle
 //! eingebauten Symbole (Grund, Schaltschrank, Haus, Basteln).
 
-use std::collections::BTreeMap;
-
+use ecad_cli::symbole::eingebaut;
 use ecad_core::{Projekt, SymbolDef};
 use serde_json::{Value, json};
-
-/// Alle eingebauten Symbole, nach Name (erster gewinnt).
-pub fn eingebaut() -> BTreeMap<String, SymbolDef> {
-    let mut alle = BTreeMap::new();
-    let quellen = ecad_lib::grundsymbole()
-        .into_iter()
-        .chain(modul_schrank::symbole::schranksymbole())
-        .chain(modul_haus::haussymbole());
-    for s in quellen {
-        alle.entry(s.name.clone()).or_insert(s);
-    }
-    alle
-}
 
 /// Symbol im Plan oder in der Bibliothek suchen. Aus der Bibliothek wird es
 /// in den Plan übernommen. Ergebnis: Name des Symbols im Plan.
@@ -26,9 +12,11 @@ pub fn bereitstellen(projekt: &mut Projekt, name: &str) -> Result<(), String> {
         return Ok(());
     }
     let s = eingebaut()
-        .remove(name)
+        .get(name)
         .ok_or_else(|| format!("Symbol \"{name}\" gibt es nicht (siehe symbole_finden)"))?;
-    projekt.symbol_hinzufuegen(s).map_err(|e| e.to_string())
+    projekt
+        .symbol_hinzufuegen(s.clone())
+        .map_err(|e| e.to_string())
 }
 
 /// Ein Symbol als JSON für Claude: Name, Kennbuchstabe, Art, Pins in mm.

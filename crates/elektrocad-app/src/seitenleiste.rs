@@ -65,6 +65,13 @@ fn symbol_gruppen() -> [(Modul, &'static str, Symbole); 5] {
     ]
 }
 
+/// Deutscher Name eines eingebauten Symbols, sonst der Name selbst.
+pub(crate) fn anzeigename(name: &str) -> &str {
+    let mut alle = symbol_gruppen().into_iter().flat_map(|(_, _, g)| g);
+    alle.find(|(n, _)| *n == name)
+        .map_or(name, |(_, anzeige)| *anzeige)
+}
+
 /// Passt das Symbol zum Suchtext? (Name oder Anzeigename, ohne Groß/klein)
 pub(crate) fn passt(suche: &str, name: &str, anzeige: &str) -> bool {
     let s = suche.trim().to_lowercase();
@@ -123,6 +130,13 @@ impl ElektroCadApp {
                 .hint_text("🔍 suchen …")
                 .desired_width(f32::INFINITY),
         );
+        if ui
+            .button("Symbole im Plan erneuern …")
+            .on_hover_text("Alter Plan? Hier bekommt er die aktuellen Zeichnungen")
+            .clicked()
+        {
+            self.erneuern_oeffnen();
+        }
         self.meine_symbole_laden();
         let bearbeitbar = self.zeigt(Funktion::SymbolEditor);
         ui.weak(if bearbeitbar {

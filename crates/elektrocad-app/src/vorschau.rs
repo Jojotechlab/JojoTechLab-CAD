@@ -7,19 +7,7 @@ use ecad_core::{Form, Punkt, SymbolDef};
 
 /// Eingebautes Symbol nach Name (auch wenn es noch nicht im Projekt ist).
 pub fn eingebaut(name: &str) -> Option<&'static SymbolDef> {
-    static ALLE: std::sync::OnceLock<ecad_core::Projekt> = std::sync::OnceLock::new();
-    ALLE.get_or_init(|| {
-        let mut p = ecad_core::Projekt::neu("");
-        modul_haus::symbole_hinzufuegen(&mut p);
-        modul_schrank::symbole_hinzufuegen(&mut p);
-        for s in ecad_lib::grundsymbole() {
-            // Gibt es den Namen schon, gilt das Symbol aus dem Modul
-            let _ = p.symbol_hinzufuegen(s);
-        }
-        p
-    })
-    .symbole
-    .get(name)
+    ecad_cli::symbole::eingebaut().get(name)
 }
 
 /// Symbol in ein Quadrat der Kantenlänge `groesse` (Pixel) zeichnen.

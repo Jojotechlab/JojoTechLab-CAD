@@ -851,7 +851,6 @@ dependencies = [
  "ecad-io",
  "ecad-lib",
  "modul-haus",
- "modul-schrank",
  "serde_json",
 ]
 

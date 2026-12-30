@@ -63,6 +63,7 @@ impl ElektroCadApp {
                 ui.label(m);
                 ui.separator();
             }
+            self.erneuern_hinweis(ui);
             match self.maus_welt {
                 Some(p) => ui.label(
                     format!("X {:8.2} mm   Y {:8.2} mm", p.x.als_mm(), p.y.als_mm())
@@ -169,6 +170,7 @@ impl eframe::App for ElektroCadApp {
         self.sps_fenster(ctx);
         self.etiketten_fenster(ctx);
         self.verknuepfung_fenster(ctx);
+        self.erneuern_fenster(ctx);
         self.ausgabe_fenster(ctx);
         self.sicherung_frage(ctx);
         self.fb_dialog(ctx);

@@ -59,7 +59,8 @@ pub enum Fehler {
         symbol: String,
         pin: String,
     },
-    /// Mit dem neuen Symbol wäre der Plan widersprüchlich (nicht mehr ladbar).
+    /// Mit dem neuen Symbol wäre der Plan widersprüchlich (nicht mehr ladbar) oder
+    /// anders verbunden.
     SymbolPasstNicht {
         symbol: String,
         grund: String,
@@ -111,10 +112,9 @@ impl fmt::Display for Fehler {
             Fehler::PinDoppelt { symbol, pin } => {
                 write!(f, "Symbol \"{symbol}\": Pin-Nummer {pin} gibt es doppelt")
             }
-            Fehler::SymbolPasstNicht { symbol, grund } => write!(
-                f,
-                "Symbol \"{symbol}\" nicht ersetzt: Anschlüsse wären doppelt bei {grund}"
-            ),
+            Fehler::SymbolPasstNicht { symbol, grund } => {
+                write!(f, "Symbol \"{symbol}\" nicht ersetzt: {grund}")
+            }
         }
     }
 }

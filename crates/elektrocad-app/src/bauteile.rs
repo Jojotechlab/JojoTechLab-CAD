@@ -52,6 +52,7 @@ impl ElektroCadApp {
         let neu = !pfad.exists();
         match ecad_lib::Datenbank::oeffnen(&pfad) {
             Ok(db) => {
+                self.meine.meldung = meine_symbole::namen_frei_machen(&db);
                 if neu {
                     let _ = db.beispiel_fuellen();
                 }

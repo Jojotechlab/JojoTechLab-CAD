@@ -79,13 +79,13 @@ impl Projekt {
             return Ok(Getauscht::new());
         }
         let alt = self.blaetter[nr].clone();
-        let mut vorher = self.zuordnung(nr, id);
+        let mut vorher = self.zuordnung_mit(nr, id);
         // Leitungen von Anschluss i hängen jetzt an platz[i]
         let mut platz: Vec<usize> = (0..punkte.len()).collect();
         for lage in schritte {
             let von = self.pin_punkte(id);
             self.bauteil_mut(id)?.lage = *lage;
-            let tausch = self.leitungen_umhaengen(id, &von)?;
+            let tausch = self.leitungen_umhaengen(id, &von, &self.pin_punkte(id))?;
             for p in &mut platz {
                 *p = tausch[*p];
             }
@@ -99,7 +99,7 @@ impl Projekt {
             }
         }
         let deckend = uebereinander(&self.blaetter[nr]) > uebereinander(&alt);
-        if deckend || !gleich_verbunden(&vorher, &self.zuordnung(nr, id)) {
+        if deckend || !gleich_verbunden(&vorher, &self.zuordnung_mit(nr, id)) {
             self.blaetter[nr] = alt;
             return Err(Fehler::LeitungImWeg(kennzeichen));
         }
@@ -116,17 +116,18 @@ impl Projekt {
             .ok_or(Fehler::BauteilUnbekannt(teil))
     }
 
-    /// Leitungen von den alten Anschluss-Punkten `von` zu den jetzigen bringen.
+    /// Leitungen von den alten Anschluss-Punkten `von` zu den jetzigen `nach` bringen.
     /// Ergebnis: An welchem Anschluss hängen jetzt die Leitungen von Anschluss i?
     pub(super) fn leitungen_umhaengen(
         &mut self,
         id: Id,
         von: &[Punkt],
+        nach: &[Punkt],
     ) -> Result<Vec<usize>, Fehler> {
         let nr = self.blatt_index(id)?;
-        let nach = self.pin_punkte(id);
+        let eigene = self.pin_punkte(id);
         let tausch: Vec<Option<usize>> = (0..von.len())
-            .map(|i| platz_getauscht(i, von, &nach))
+            .map(|i| platz_getauscht(i, von, nach))
             .collect();
         let blatt = &self.blaetter[nr];
         // Liegt am alten Punkt auch ein fremder Pin, bleibt die Leitung bei ihm
@@ -158,7 +159,7 @@ impl Projekt {
             if anfang {
                 leitung.punkte.reverse();
             }
-            leitung.punkte = weiterfuehren(&leitung.punkte, q, kasten, &nach, &fest);
+            leitung.punkte = weiterfuehren(&leitung.punkte, q, kasten, &eigene, &fest);
             if anfang {
                 leitung.punkte.reverse();
             }
@@ -196,17 +197,23 @@ impl Projekt {
         })
     }
 
-    /// Welcher Anschluss gehört auf dem Blatt zu welchem Netz? Die Anschlüsse von
-    /// `teil` stehen unter `EIGEN`, Potenziale und Unterbrechungen unter "".
-    fn zuordnung(&mut self, nr: usize, teil: Id) -> Zuordnung {
+    /// Wie [`Self::zuordnung`], aber die Anschlüsse von `teil` stehen unter `EIGEN`.
+    fn zuordnung_mit(&mut self, nr: usize, teil: Id) -> Zuordnung {
         // Eigener Name auf Zeit: Das Gerät kann mehrere Teile haben
         let tauschen = |p: &mut Projekt, name: String| {
             let t = p.blaetter[nr].bauteile.iter_mut().find(|t| t.id == teil);
             t.map(|t| std::mem::replace(&mut t.kennzeichen, name))
         };
         let name = tauschen(self, EIGEN.into());
-        let liste = crate::netzliste(self, self.blaetter[nr].id).unwrap_or_default();
+        let z = self.zuordnung(nr);
         tauschen(self, name.unwrap_or_default());
+        z
+    }
+
+    /// Welcher Anschluss gehört auf dem Blatt zu welchem Netz? Potenziale und
+    /// Unterbrechungen stehen ohne Kennzeichen da.
+    pub(super) fn zuordnung(&self, nr: usize) -> Zuordnung {
+        let liste = crate::netzliste(self, self.blaetter[nr].id).unwrap_or_default();
         let mut z = Zuordnung::new();
         for (i, n) in liste.netze.iter().enumerate() {
             for a in &n.anschluesse {
@@ -225,13 +232,13 @@ impl Projekt {
 }
 
 /// (Kennzeichen, Anschluss) → Nummer des Netzes
-type Zuordnung = BTreeMap<(String, String), usize>;
+pub(super) type Zuordnung = BTreeMap<(String, String), usize>;
 
 /// Kennzeichen für das bewegte Bauteil, kommt sonst nirgends vor.
 const EIGEN: &str = "\u{1}";
 
 /// Wie oft liegen Leitungen übereinander? Das sieht aus wie eine Verbindung.
-fn uebereinander(blatt: &Blatt) -> usize {
+pub(super) fn uebereinander(blatt: &Blatt) -> usize {
     let gruppen: Vec<Vec<_>> = blatt
         .leitungen
         .iter()
@@ -243,14 +250,28 @@ fn uebereinander(blatt: &Blatt) -> usize {
 /// Ist noch alles so verbunden wie vorher? Es darf nichts dazukommen, und zwischen
 /// den anderen Bauteilen darf nichts fehlen.
 fn gleich_verbunden(vorher: &Zuordnung, nachher: &Zuordnung) -> bool {
-    let passt = |a: &Zuordnung, b: &Zuordnung, eigene: bool| {
-        let mut paare: BTreeMap<usize, usize> = BTreeMap::new();
-        a.iter()
-            .filter(|((k, _), _)| eigene || k != EIGEN)
-            .filter_map(|(name, netz)| Some((*netz, *b.get(name)?)))
-            .all(|(netz, anderes)| *paare.entry(netz).or_insert(anderes) == anderes)
-    };
-    passt(nachher, vorher, true) && passt(vorher, nachher, false)
+    let mut andere = vorher.clone();
+    andere.retain(|(kennzeichen, _), _| kennzeichen != EIGEN);
+    verbunden_wie(nachher, vorher).is_none() && verbunden_wie(&andere, nachher).is_none()
+}
+
+/// Ist alles, was in `a` zusammen ist, auch in `b` zusammen? Sonst: ein Anschluss,
+/// bei dem es nicht so ist. Was es in `b` nicht gibt, zählt nicht.
+pub(super) fn verbunden_wie(a: &Zuordnung, b: &Zuordnung) -> Option<(String, String)> {
+    let mut paare: BTreeMap<usize, usize> = BTreeMap::new();
+    let anders = a.iter().find(|(name, netz)| {
+        let Some(anderes) = b.get(*name) else {
+            return false;
+        };
+        paare.entry(**netz).or_insert(*anderes) != anderes
+    });
+    anders.map(|(name, _)| name.clone())
+}
+
+/// Hängt an diesem Anschluss sonst nichts?
+pub(super) fn allein(z: &Zuordnung, name: &(String, String)) -> bool {
+    let netz = z.get(name);
+    z.values().filter(|n| Some(*n) == netz).count() <= 1
 }
 
 /// Liegt am alten Platz von Anschluss `i` jetzt ein anderer, und dessen alter Platz

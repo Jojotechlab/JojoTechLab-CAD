@@ -2,7 +2,7 @@
 
 use super::tests_haus::{leuchtet, plan, plan_mit};
 use super::*;
-use ecad_core::{SchienenSatz, alle_netzlisten};
+use ecad_core::{Lage, Punkt, SchienenSatz, alle_netzlisten};
 
 /// Kennzeichen der Verbraucher mit Spannung, wenn diese Schalter aus sind.
 fn an_ohne(p: &Projekt, aus: &[&str]) -> Vec<String> {
@@ -145,4 +145,23 @@ fn bewegungsmelder_schaltet_licht_und_klingel() {
     let lage = ecad_core::Lage::bei(ecad_core::Punkt::mm(60, 60));
     p.bauteil_setzen(g, "klingel", "-P1", lage).unwrap();
     assert_eq!(leuchtet(&p, &["-B1"]), ["-E1", "-P1", "-P1"]);
+}
+
+#[test]
+fn eigene_zeichnung_mit_weniger_anschluessen() {
+    // Im Plan darf jeder das Symbol ändern: Dann fehlt etwas, aber nichts stürzt ab
+    for anschluesse in 0..3 {
+        let mut p = Projekt::neu("Eigene");
+        crate::symbole_hinzufuegen(&mut p);
+        modul_haus::symbole_hinzufuegen(&mut p);
+        let symbole = p.symbole.values_mut();
+        symbole.for_each(|s| s.pins.truncate(anschluesse));
+        let b = p.blatt_anlegen("1");
+        let namen: Vec<String> = p.symbole.keys().cloned().collect();
+        for (i, name) in namen.iter().enumerate() {
+            let lage = Lage::bei(Punkt::mm(20 * i as i64, 50));
+            p.bauteil_setzen(b, name, format!("-K{i}"), lage).unwrap();
+        }
+        assert!(an_ohne(&p, &[]).is_empty());
+    }
 }

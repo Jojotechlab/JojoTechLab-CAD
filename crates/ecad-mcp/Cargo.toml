@@ -14,7 +14,6 @@ ecad-format = { path = "../ecad-format" }
 ecad-io = { path = "../ecad-io" }
 ecad-lib = { path = "../ecad-lib" }
 modul-haus = { path = "../modul-haus" }
-modul-schrank = { path = "../modul-schrank" }
 serde_json = "1.0.157"
 
 [lints]

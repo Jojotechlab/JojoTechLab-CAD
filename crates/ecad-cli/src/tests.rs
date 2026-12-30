@@ -77,6 +77,7 @@ fn probe_schreibt_bei_keinem_befehl() {
         &["aufbau-auto", &plan],
         &["querverweise-zuruecksetzen", &plan],
         &["blatt-kopieren", &plan, "2"],
+        &["symbole-erneuern", &plan],
         &["blatt-verschieben", &plan, "3", "1"],
         &["blatt-loeschen", &plan, "1"],
     ];

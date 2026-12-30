@@ -300,7 +300,7 @@ impl crate::ElektroCadApp {
             let vorher = self.projekt.clone();
             let ergebnis = if self.projekt.symbole.contains_key(&s.name) {
                 self.projekt
-                    .symbol_ersetzen(s.clone())
+                    .symbol_erneuern(s.clone())
                     .map(|n| format!("\"{}\" ersetzt ({n} Bauteile benutzen es)", s.name))
             } else {
                 self.projekt

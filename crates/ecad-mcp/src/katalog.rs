@@ -237,6 +237,14 @@ pub const KATALOG: &[Befehl] = &[
         false,
     ),
     b(
+        "symbole-erneuern",
+        Aendern,
+        (0, 50),
+        "[(symbol …)] ohne Angabe: alle mit den gleichen Anschlüssen",
+        "Alte Symbole im Plan durch die aktuellen ersetzen, Leitungen gehen mit, Verbindungen bleiben gleich",
+        false,
+    ),
+    b(
         "nummerieren",
         Aendern,
         (0, 0),
